@@ -1,7 +1,7 @@
 # Tareas — FadeSpace
 
-**Versión:** 1.2  
-**Estado:** F0 cerrada en G2 (2026-11-17) · infraestructura validada en entorno real (T-100) · F1–F3 pendientes  
+**Versión:** 1.3  
+**Estado:** F0 cerrada en G2 (2026-11-17) · infraestructura validada en entorno real (T-100) · **E-02 cerrada (2026-11-23)** · F1 en curso  
 **Autor:** Diego Alejandro Zamora Gallego  
 **Depende de:** `02-plan.md`
 
@@ -39,7 +39,7 @@ Cada tarea indica entre paréntesis los requisitos que cubre. El primer dígito 
 - [x] **T-011** Pipeline de CI: Pint, Larastan, Pest, `composer audit`, `flutter analyze`, `flutter test`; protección de ramas. Dep. T-005, T-012. _(C-08, C-15, RNF-13)_
       → `.github/workflows/ci.yml` (jobs backend/mobile/infra), política de ramas (`infra/github/branch-protection.json` + `scripts/apply-branch-protection.ps1`) y `docs/ci.md`. **Validada el 2026-11-17 en T-100:** CI remoto **verde** en `main` ([run 44215818457](https://github.com/BloxyBlocks/FadeSpace/actions/runs/44215818457)) y protección aplicada y verificada por API: 3 *status checks* obligatorios, *strict*, `enforce_admins`, sin *force push* ni borrado, historial lineal y conversaciones resueltas. Aprobaciones de PR = **0** mientras exista un solo *maintainer* (GitHub no permite autoaprobar); se elevará a 1 al incorporar un segundo.
 - [x] **T-012** *Scaffold* Flutter con `melos`: `apps/barber_app`, `apps/client_pwa`, `packages/{fadespace_core, fadespace_api, fadespace_realtime, fadespace_ui}`; `very_good_analysis`; l10n `es-CO`. _(C-10, RNF-16)_
-      → Melos 8.10.1 + *pub workspaces*; 6 paquetes; `flutter analyze` limpio y pruebas en verde (25 pruebas). l10n `es` + `es_CO` con `flutter gen-l10n`. Flutter 3.50 exige `material_ui`/`cupertino_ui` (ADR-010).
+      → Melos 8.10.1 + *pub workspaces*; 6 paquetes; `flutter analyze` limpio y pruebas en verde (25 pruebas). l10n `es` + `es_CO` con `flutter gen-l10n`. Flutter 3.50 exige `material_ui`/`cupertino_ui` (ADR-010). **CC-03 (2026-11-23):** `apps/client_pwa` se elimina; el workspace queda con la app del barbero y 4 paquetes.
 - [x] **T-013** Redactar ADR-001, 002, 003, 006 y 007 (multi-tenant, autenticación, locking, proveedor OTP, estado/navegación Flutter). _(C-17)_
       → `docs/adr/` con ADR-001, 002, 003, 006, 007, más ADR-004, ADR-005 y ADR-010 (dependencias nuevas) y el índice `docs/adr/README.md`.
 - [x] **T-014** Observabilidad base: `RequestContext` (`request_id`, `tenant_id`), logs JSON con enmascarado de teléfonos, endpoint de salud. _(C-14, RNF-12)_
@@ -68,17 +68,32 @@ protección de rama aplicada (validado en T-100 el 2026-11-17).
 
 ### E-02 Multi-tenancy e identidad
 
-- [ ] **T-101** Migración, modelo y *factory* de `tenants` (plan, estado, `settings` JSON, dominio único). _(RF-01, RN-02)_
-- [ ] **T-102** *Trait* `BelongsToTenant` + `TenantScope` global + asignación automática de `tenant_id`; ignorar `tenant_id` enviado por el cliente. _(RF-02, RN-01, C-03)_
-- [ ] **T-103** Middleware `ResolveTenant` (dominio → tenant, con caché `tenant:domain:{domain}`) y `EnsureTenantActive`. _(RF-02, RN-45)_
-- [ ] **T-104** `TenantContext` por petición y propagación a *jobs* (`TenantAwareJob`). _(RF-02, C-03)_
-- [ ] **T-105** `TenantCache`: prefijo obligatorio `t:{tenantId}:` en claves Redis, caché y *locks*. _(C-03, C-13)_
-- [ ] **T-106** Comando `tenant:create` (tenant + administrador inicial + configuración por defecto: `America/Bogota`, `COP`, cuadrícula 15 min). _(RF-01, RNF-16)_
-- [ ] **T-107** Migración de `users` (rol, `commission_type`, `commission_rate`, `UNIQUE(tenant_id, phone)`) e instalación de Sanctum. _(RF-03, RF-04, RN-03)_
-- [ ] **T-108** Autenticación del personal: `login`, `logout`, `me`, revocación de dispositivos, *throttling* y registro en auditoría. _(RF-03, RNF-10)_
-- [ ] **T-109** *Policies* por rol (`admin`, `barber`) y verificación de pertenencia al tenant en cada caso de uso. _(RF-03, ESC-22)_
-- [ ] **T-110** Suite de **aislamiento multi-tenant** (HTTP, caché, colas, canales) en CI. _(RNF-04, ESC-07, C-03)_
-- [ ] **T-111** Gestión de barberos (API): alta, edición, comisión, activación/desactivación con reasignación de citas futuras; `PlanGate` básico (`free_chair` = 1 barbero). _(RF-04, RN-05, RN-44)_
+- [x] **T-101** Migración, modelo y *factory* de `tenants` (plan, estado, `settings` JSON, dominio único). _(RF-01, RN-02)_
+      → `database/migrations/0001_01_01_000000_create_tenants_table.php`, `Infrastructure/Persistence/Eloquent/Models/Tenant.php`, `TenantFactory`, `Domain/Tenancy/{Plan,TenantStatus,TenantSettings,TenantDomain}`. Dominio validado como *host* (incluye subdominios) y único. Pruebas: `tests/Feature/Tenancy/ResolveTenantTest.php`, `tests/Unit/Tenancy/TenantSettingsTest.php`.
+- [x] **T-102** *Trait* `BelongsToTenant` + `TenantScope` global + asignación automática de `tenant_id`; ignorar `tenant_id` enviado por el cliente. _(RF-02, RN-01, C-03)_
+      → `Infrastructure/Persistence/Eloquent/Concerns/BelongsToTenant.php` y `TenantScope` *fail-closed*: sin contexto lanza `TenantNotResolved`; al crear, `tenant_id` se sobrescribe desde el contexto y nunca es *fillable*. Pruebas: `tests/Integration/Tenancy/TenantIsolationTest.php` (lectura, escritura e intento de `tenant_id` ajeno).
+- [x] **T-103** Middleware `ResolveTenant` (dominio → tenant, con caché `tenant:domain:{domain}`) y `EnsureTenantActive`. _(RF-02, RN-45)_
+      → `Infrastructure/Tenancy/ResolveTenant.php` resuelve **solo** desde `Host` (cabeceras y *payload* del cliente se ignoran), cachea el dominio y valida formato; `Http/Middleware/EnsureTenantActive.php` responde `TENANT_SUSPENDED` y `TENANT_NOT_FOUND`. Orden de middleware corregido para que el tenant exista antes de `auth:sanctum`. Pruebas: `tests/Feature/Tenancy/ResolveTenantTest.php`.
+- [x] **T-104** `TenantContext` por petición y propagación a *jobs* (`TenantAwareJob`). _(RF-02, C-03)_
+      → `Infrastructure/Tenancy/TenantContext.php` (*scoped*), `TenantAwareJob` restaura el contexto en el *job* y lo libera al terminar. Prueba: `tests/Integration/Tenancy/TenantIsolationTest.php` («restaura y libera el contexto al ejecutar un job»).
+- [x] **T-105** `TenantCache`: prefijo obligatorio `t:{tenantId}:` en claves Redis, caché y *locks*. _(C-03, C-13)_
+      → `Infrastructure/Tenancy/TenantCache.php` prefija claves y *locks* con `t:{tenantId}:`. Prueba: aislamiento de claves y valores entre dos tenants en `TenantIsolationTest`.
+- [x] **T-106** Comando `tenant:create` (tenant + administrador inicial + configuración por defecto: `America/Bogota`, `COP`, cuadrícula 15 min). _(RF-01, RNF-16)_
+      → `Console/Commands/CreateTenantCommand.php` + `Application/Tenancy/ProvisionTenant.php` y `ProvisionTenantInput`; transacción, validación de dominio único y administrador inicial. Pruebas: `tests/Feature/Tenancy/ProvisionTenantTest.php`.
+- [x] **T-107** Migración de `users` (rol, `commission_type`, `commission_rate`, `UNIQUE(tenant_id, phone)`) e instalación de Sanctum. _(RF-03, RF-04, RN-03)_
+      → `0001_01_01_000000_create_users_table.php` reescrita sobre la línea base pre-release: `tenant_id` (FK), teléfono E.164, rol, comisión, índices y unicidad por tenant. Sanctum **4.5.0**, migración `personal_access_tokens` y `config/sanctum.php` publicados.
+- [x] **T-108** Autenticación del personal: `login`, `logout`, `me`, revocación de dispositivos, *throttling* y registro en auditoría. _(RF-03, RNF-10)_
+      → `Application/Identity/AuthenticateStaff.php`, `Http/Controllers/Api/V1/Staff/AuthController.php` (`login`, `logout`, `devices`, `devices/{id}`), *throttle* `staff-login` (5/min por tenant + IP + teléfono), token con *ability* `staff` y TTL 90 días, auditoría en `audit_logs`. Pruebas: `tests/Feature/Auth/StaffAuthTest.php`.
+- [x] **T-109** *Policies* por rol (`admin`, `barber`) y verificación de pertenencia al tenant en cada caso de uso. _(RF-03, ESC-22)_
+      → `Http/Policies/StaffPolicy.php` y `Http/Middleware/EnsureStaffToken.php` (`TENANT_MISMATCH`, `STAFF_INACTIVE`, `INSUFFICIENT_ABILITY`); pertenencia verificada en los casos de uso de identidad. Pruebas: `tests/Feature/Auth/RolePermissionsTest.php` y `StaffAuthTest`.
+- [x] **T-110** Suite de **aislamiento multi-tenant** (HTTP, caché, colas, canales) en CI. _(RNF-04, ESC-07, C-03)_
+      → `tests/Integration/Tenancy/TenantIsolationTest.php`: *fail-closed*, lecturas y escrituras aisladas, `tenant_id` del cliente ignorado, HTTP entre tenants, `403 TENANT_MISMATCH`, caché prefijada, *jobs* y canales de *broadcasting*. Se ejecuta en el job `backend` del CI.
+- [x] **T-111** Gestión de barberos (API): alta, edición, comisión, activación/desactivación con reasignación de citas futuras; `PlanGate` básico (`free_chair` = 1 barbero). _(RF-04, RN-05, RN-44)_
+      → `Application/Identity/ManageBarber.php`, `Http/Controllers/Api/V1/Admin/BarberController.php` y *requests* de alta/edición/baja; baja lógica, reasignación futura detrás de `FutureAppointmentReassigner` (no-op documentado hasta T-130/T-140) y `Domain/Tenancy/PlanGate.php`. Pruebas: `tests/Feature/Admin/BarbersTest.php`, `tests/Unit/Tenancy/PlanGateTest.php`.
+
+> **Estado al 2026-11-23:** **E-02 cerrada.** T-101…T-111 completadas con pruebas automatizadas; `composer quality`
+> en verde (Pint, PHPStan 8, Pest **63 pruebas / 251 aserciones**). El *seed* y las migraciones se validaron con
+> `migrate:fresh --seed` sobre SQLite. Detalle en `docs/status/E-02-report.md`.
 
 ### E-03 Catálogo, horarios y configuración
 
@@ -117,8 +132,8 @@ protección de rama aplicada (validado en T-100 el 2026-11-17).
 
 ### E-06 Página de reserva del cliente (Zero-Login, Blade/Alpine)
 
-> Re-planificada el 2026-11-17 por ADR-005 (CC-02). `apps/client_pwa` queda como cáscara experimental y el embudo
-> público se sirve con Blade + Alpine.
+> Re-planificada el 2026-11-17 por ADR-005 (CC-02) y confirmada el 2026-11-23 (CC-03). El embudo público se sirve
+> con Blade + Alpine; el cliente no usa Flutter y `apps/client_pwa` se eliminó.
 
 - [ ] **T-160** Vistas Blade/Alpine de la página de reserva: layout y tema (tokens CSS desde `fadespace_ui`), resolución del tenant por dominio, cliente de API con `Idempotency-Key` y manejo de errores de dominio. Dep. T-012, T-009. _(RF-10, C-10, RNF-06)_
 - [ ] **T-161** Flujo de reserva server-rendered: servicio(s) → barbero / "Primer disponible" → fecha y franja → *hold* con cuenta regresiva visible (Alpine). Dep. T-133, T-136. _(RF-08, RF-09, RF-12)_

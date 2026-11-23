@@ -177,13 +177,6 @@ mobile/
 │  │        ├─ walk_in/     agregar walk-in
 │  │        ├─ earnings/    métricas y liquidación del barbero
 │  │        └─ settings/
-│  └─ client_pwa/                 # Flutter Web (experimental, fuera de la ruta crítica)
-│     └─ lib/
-│        └─ features/
-│           ├─ booking/     servicio → barbero → franja → datos → OTP → confirmación
-│           ├─ my_appointment/  ver, cancelar, reprogramar
-│           ├─ queue_status/    turno y espera estimada
-│           └─ history/
 ├─ packages/
 │  ├─ fadespace_core/          # Modelos, Money, errores, constantes
 │  ├─ fadespace_api/           # Cliente HTTP (dio): tenant, token, Idempotency-Key, reintentos
@@ -196,9 +189,9 @@ mobile/
 - Cliente WebSocket: librería compatible con el protocolo Pusher (decisión final en ADR-004 tras el *spike* T-008).
 - Cada `feature` sigue `presentation → domain ← data`.
 - **Embudo público (ADR-005):** la reserva Zero-Login se sirve con **Blade + Alpine** desde
-  `backend/resources/views/booking/` y CSS propio. `client_pwa` se conserva como cáscara de experimentación y queda
-  fuera de la ruta crítica y del CI obligatorio. Los *design tokens* se comparten como variables CSS generadas desde
-  la paleta de `fadespace_ui` (T-343).
+  `backend/resources/views/booking/` y CSS propio. **El cliente no usa Flutter:** `apps/client_pwa` se eliminó
+  (CC-03, 2026-11-23) y Flutter queda solo para la app del barbero. Los *design tokens* se comparten como variables
+  CSS generadas desde la paleta de `fadespace_ui` (T-343).
 
 ---
 
@@ -284,7 +277,7 @@ GET    /public/queue                          → estado de fila (token de clien
 GET    /public/history
 ```
 
-> Estas rutas alimentan la página de reserva Blade/Alpine (ADR-005); `client_pwa` no está en la ruta crítica de F1.
+> Estas rutas alimentan la página de reserva Blade/Alpine (ADR-005); no existe una app Flutter del cliente.
 
 ### Personal (admin / barbero) — Sanctum
 
@@ -384,7 +377,7 @@ Cobertura objetivo: ≥ 80 % en `app/Domain` y `app/Application`; ≥ 70 % en `d
 | ADR-002 | Autenticación (Sanctum, tokens de cliente y TV) | F0 |
 | ADR-003 | Locking de reservas (mutex por silla + revalidación) | F0 |
 | ADR-004 | Cliente WebSocket en Flutter para Reverb (mobile y web) | F0 (*spike* T-008) |
-| ADR-005 | Página liviana Blade/Alpine para el embudo público; Flutter Web fuera de la ruta crítica | F0 (*spike* T-009) — aceptado 2026-11-14, aplicado 2026-11-17 |
+| ADR-005 | Página liviana Blade/Alpine para el embudo público; Flutter Web fuera del producto (solo app del barbero) | F0 (*spike* T-009) — aceptado 2026-11-14, aplicado 2026-11-17, enmendado 2026-11-23 (CC-03) |
 | ADR-006 | Proveedor de SMS/WhatsApp para OTP en F1 | F0 |
 | ADR-007 | Estado y navegación en Flutter (Riverpod, go_router) | F0 |
 | ADR-008 | Pasarela de pagos para suscripciones | Antes de F3 |
@@ -443,3 +436,4 @@ La matriz completa vive en `04-traceability.md`. Cada requisito debe tener módu
 |---|---|---|---|
 | CC-01 | 2026-11-17 | Aprobación del plan en G2 (arquitectura, fases, riesgos y ADR iniciales). | G2 |
 | CC-02 | 2026-11-17 | Enmienda de ADR-005: el embudo público pasa a Blade/Alpine (§1, §4, §7, §9, §10, §11 y §12); se re-planifican T-160…T-165 y se crea T-100 para validar Docker y CI. | G2 |
+| CC-03 | 2026-11-23 | El cliente no usa Flutter: se elimina `apps/client_pwa` de §4 y el workspace Flutter queda solo con la app del barbero; se actualiza ADR-005. | E-02 |

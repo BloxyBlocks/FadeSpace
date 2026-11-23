@@ -266,7 +266,7 @@ Las barberías locales operan con agendas de papel, cuadernos y conversaciones d
 | RNF-03 | Cero overbooking: 50 solicitudes simultáneas a la misma franja producen exactamente 1 cita. |
 | RNF-04 | Cero fugas entre tenants, verificado con suite automatizada. |
 | RNF-05 | Disponibilidad objetivo del servicio ≥ 99,5 % mensual en producción. |
-| RNF-06 | Página de reserva Blade/Alpine (ADR-005) usable en 3G/4G: primera carga ≤ 250 KB transferidos y TTI ≤ 3 s en 3G rápida (dispositivo de gama media); reserva de cliente recurrente ≤ 15 s. Flutter Web (`client_pwa`) queda experimental y fuera de la ruta crítica. |
+| RNF-06 | Página de reserva Blade/Alpine (ADR-005) usable en 3G/4G: primera carga ≤ 250 KB transferidos y TTI ≤ 3 s en 3G rápida (dispositivo de gama media); reserva de cliente recurrente ≤ 15 s. El cliente no usa Flutter: solo existe la app Flutter del barbero. |
 | RNF-07 | Modo Silla: iniciar en 1 toque, cobrar en ≤ 2 toques, respuesta visual < 100 ms, objetivos táctiles ≥ 48 dp. |
 | RNF-08 | Mobile-first desde 360 px; apps compatibles con Android 8+ (API 26) e iOS 15+. |
 | RNF-09 | Accesibilidad básica WCAG 2.1 AA: contraste, etiquetas semánticas y escala de texto hasta 1,3×. |
@@ -744,7 +744,7 @@ Escenario: ESC-26 Idempotencia al cobrar
 | OQ-03 | ¿Qué proveedor de SMS/WhatsApp entrega el OTP en F1, si WhatsApp Business API llega recién en F3? | RF-10, RF-35 | Interfaz `OtpChannel` con proveedor SMS en F1 (ADR-006) y WhatsApp en F3 | **Aceptada.** SMS transaccional en F1 detrás de `OtpChannel` (ADR-006) y WhatsApp Cloud API en F3. |
 | OQ-04 | ¿Qué pasarela de pagos se usará para suscripciones? | RF-36 | Decidir en ADR antes de F3 (Wompi/Stripe/otra) | **Aceptada.** Se decide en ADR-008 antes de F3 (T-331); no bloquea F1. |
 | OQ-05 | ¿Se permitirán propinas, descuentos o servicios adicionales al cobrar? | RN-31 | Excluido en v1.0 (backlog) | **Aceptada.** Sin propinas, descuentos ni adicionales en v1.0; quedan en el backlog. |
-| OQ-06 | ¿El tamaño de Flutter Web cumple el presupuesto de 3G? | RNF-06 | *Spike* en F0 (T-009); alternativa: página de reserva liviana en Blade/Alpine | **Resuelta.** Flutter Web no cumple (2,32 MB, sin LCP/TTI medibles); el embudo público pasa a página Blade/Alpine (ADR-005) y `client_pwa` queda experimental (T-160…T-165 re-planificadas). |
+| OQ-06 | ¿El tamaño de Flutter Web cumple el presupuesto de 3G? | RNF-06 | *Spike* en F0 (T-009); alternativa: página de reserva liviana en Blade/Alpine | **Resuelta.** Flutter Web no cumple (2,32 MB, sin LCP/TTI medibles); el embudo público pasa a página Blade/Alpine (ADR-005). **CC-03 (2026-11-23):** el cliente no usa Flutter; `client_pwa` se elimina y Flutter queda solo para la app del barbero. |
 | OQ-07 | ¿Qué efectivo "en caja" excluye pagos de liquidación a barberos? | RN-39 | v1.0 solo registra efectivo esperado vs. contado; retiros de caja en backlog | **Aceptada.** Solo efectivo esperado vs. contado; retiros de caja en el backlog. |
 
 > **Acta de puertas:** G1 y G2 aprobadas por Diego Alejandro Zamora Gallego el 2026-11-17. Las propuestas de
@@ -773,3 +773,4 @@ Escenario: ESC-26 Idempotencia al cobrar
 |---|---|---|---|---|
 | CC-01 | 2026-11-17 | Aprobación de la especificación; OQ-01…OQ-07 resueltas en §12; matriz de planes de §9 aceptada como línea base. | Cierre de G1 y de las preguntas abiertas que bloqueaban F1. | G1 |
 | CC-02 | 2026-11-17 | Enmienda de alcance por ADR-005: el embudo público de reserva se sirve con Blade/Alpine y RNF-06 pasa a ≤ 250 KB/TTI ≤ 3 s; `client_pwa` queda experimental. Se re-planifican T-160…T-165 y se crea T-100 para validar Docker y CI remoto. | El *spike* T-009 midió 2,32 MB (> 2 MB) y TTI no medible; la validación de infraestructura no era posible en F0. | G2 |
+| CC-03 | 2026-11-23 | El cliente no usa Flutter: se elimina `apps/client_pwa`, el workspace Flutter queda solo con la app del barbero y RNF-06 deja de contemplar una PWA Flutter. | Decisión de producto: una sola experiencia de cliente (página liviana) y una sola app Flutter (barbero), sin código experimental que mantener. | E-02 |

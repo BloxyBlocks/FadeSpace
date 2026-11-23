@@ -1,7 +1,7 @@
 # Matriz de trazabilidad — FadeSpace
 
-**Versión:** 1.3  
-**Estado:** F0 cerrada en G2 (2026-11-17) · infraestructura validada en entorno real (T-100) · F1–F3 pendientes  
+**Versión:** 1.4  
+**Estado:** F0 cerrada en G2 (2026-11-17) · infraestructura validada en entorno real (T-100) · **E-02 cerrada (2026-11-23)** · F1 en curso  
 **Autor:** Diego Alejandro Zamora Gallego  
 **Regla:** ningún requisito se cierra en G4 sin módulo, tarea y prueba asociados (C-02).
 
@@ -19,7 +19,7 @@
 |---|---|---|---|---|
 | C-01 | La especificación manda | Control de cambios (constitución §14), revisión en G1–G4 | T-007, T-346 | En curso |
 | C-02 | Trazabilidad total | Este documento actualizado en cada tarea; revisión en G4 | T-004, T-346 | En curso |
-| C-03 | Aislamiento multi-tenant | `TenantScope`, `TenantCache`, canales autorizados; suite de fuga en CI | T-102, T-103, T-104, T-105, T-110, T-202 | Pendiente |
+| C-03 | Aislamiento multi-tenant | `TenantScope`, `TenantCache`, canales autorizados; suite de fuga en CI | T-102, T-103, T-104, T-105, T-110, T-202 | Cumple (F1, E-02; suite de aislamiento en CI) |
 | C-04 | Integridad transaccional e idempotencia | `DB::transaction`, `Idempotency-Key`, `afterCommit`; pruebas de integración | T-140, T-203, T-212, T-224 | Pendiente |
 | C-05 | Cero overbooking | *Hold* (Lua) + `FOR UPDATE`; prueba de concurrencia | T-135, T-136, T-140, T-141 | Pendiente |
 | C-06 | Dinero exacto e inmutable | `Money` (`bcmath`), tabla de solo inserción, reversos; pruebas de propiedades | T-131, T-210, T-211, T-212, T-213 | Pendiente |
@@ -28,10 +28,10 @@
 | C-09 | Tiempo real < 200 ms | Métrica `emitted_at`, monitor sintético y carga WS | T-008, T-203, T-206, T-207 | En curso (F0: p95 18,8 ms en local; carga real pendiente) |
 | C-10 | Mobile-first y ergonomía | Tema de Modo Silla, *golden tests*, checklist 360 px | T-012, T-220, T-223, T-225, T-343 | Pendiente |
 | C-11 | Zero-Login seguro | OTP con *hash*, límites de tasa, token de alcance limitado | T-137, T-138 | Pendiente |
-| C-12 | Seguridad y privacidad | Autenticación, consentimiento, anonimización, revisión OWASP | T-108, T-139, T-312, T-341, T-342 | Pendiente |
+| C-12 | Seguridad y privacidad | Autenticación, consentimiento, anonimización, revisión OWASP | T-108, T-139, T-312, T-341, T-342 | En curso (F1: autenticación de personal con Sanctum; OWASP y anonimización en T-341/T-342) |
 | C-13 | Rendimiento y recursos | Índices, caché Redis, `preventLazyLoading`, presupuesto de la página de reserva | T-105, T-130, T-133, T-164 | Pendiente |
 | C-14 | Observabilidad y auditoría | `RequestContext`, logs JSON, `audit_logs` | T-014, T-146, T-154 | Completado (F0, base; auditoría en F1) |
-| C-15 | Calidad verificable | CI obligatorio; DoD por tarea; suites críticas (aislamiento, concurrencia, dinero) | T-011, T-100, T-110, T-141 | Cumple en F0 (checks obligatorios en `main`; suites críticas llegan con F1/F2) |
+| C-15 | Calidad verificable | CI obligatorio; DoD por tarea; suites críticas (aislamiento, concurrencia, dinero) | T-011, T-100, T-110, T-141 | Cumple en F0/F1 (checks obligatorios en `main`; suite de aislamiento en E-02; concurrencia y dinero en F2) |
 | C-16 | Puertas de aprobación | Revisión humana en G1-G4 y *release gates* | T-007, T-172, T-251, T-346 | En curso (G1/G2 aprobadas 2026-11-17; G3/G4 pendientes) |
 | C-17 | Simplicidad sostenible | ADR por dependencia; backlog separado | T-013, T-345 | Completado (F0; ADR-001…007 y 010) |
 | C-18 | Tiempo y zona horaria | `Clock`, UTC en almacenamiento, `scheduled_date` local | T-131, T-130 | Pendiente |
@@ -44,10 +44,10 @@
 
 | Req. | Módulo principal | Tarea | Prueba / verificación | Fase | Estado |
 |---|---|---|---|---|---|
-| RF-01 | `Application/Tenancy/ProvisionTenant`, `Console/Commands/tenant:create` | T-101, T-106, T-333 | `tests/Feature/Tenancy/ProvisionTenantTest` | F1 (autoservicio F3) | Pendiente |
-| RF-02 | `Infrastructure/Tenancy/ResolveTenant`, `Infrastructure/Persistence/Concerns/TenantScope` | T-102, T-103, T-104 | `tests/Integration/Tenancy/TenantIsolationTest`, `tests/Feature/Tenancy/ResolveTenantTest` | F1 | Pendiente |
-| RF-03 | `Application/Identity/AuthenticateStaff`, `Http/Controllers/Api/V1/Staff/AuthController`, `Http/Policies` | T-108, T-109 | `tests/Feature/Auth/StaffAuthTest` | F1 | Pendiente |
-| RF-04 | `Application/Identity/ManageBarber`, `Livewire/Admin/Barbers` | T-111, T-151 | `tests/Feature/Admin/BarbersTest`, `tests/Feature/Tenancy/PlanGateTest` | F1 | Pendiente |
+| RF-01 | `Application/Tenancy/ProvisionTenant`, `Console/Commands/CreateTenantCommand` | T-101, T-106, T-333 | `tests/Feature/Tenancy/ProvisionTenantTest` | F1 (autoservicio F3) | Completado (F1 — E-02) |
+| RF-02 | `Infrastructure/Tenancy/ResolveTenant`, `Infrastructure/Persistence/Eloquent/Concerns/BelongsToTenant` | T-102, T-103, T-104, T-105 | `tests/Integration/Tenancy/TenantIsolationTest`, `tests/Feature/Tenancy/ResolveTenantTest` | F1 | Completado (F1 — E-02) |
+| RF-03 | `Application/Identity/AuthenticateStaff`, `Http/Controllers/Api/V1/Staff/AuthController`, `Http/Policies/StaffPolicy` | T-108, T-109 | `tests/Feature/Auth/StaffAuthTest`, `tests/Feature/Auth/RolePermissionsTest` | F1 | Completado (F1 — E-02) |
+| RF-04 | `Application/Identity/ManageBarber`, `Http/Controllers/Api/V1/Admin/BarberController` (UI en T-151) | T-111, T-151 | `tests/Feature/Admin/BarbersTest`, `tests/Unit/Tenancy/PlanGateTest` | F1 | Completado (F1 — API; UI en T-151) |
 | RF-05 | `Application/Catalog/ManageService`, `Infrastructure/Cache/CatalogCache` | T-120, T-151 | `tests/Feature/Catalog/ServicesTest` | F1 | Pendiente |
 | RF-06 | `Domain/Tenancy/TenantSettings`, `Livewire/Admin/Settings` | T-121, T-151 | `tests/Unit/Domain/Tenancy/TenantSettingsTest` | F1 | Pendiente |
 | RF-07 | `Application/Catalog/ManageSchedule`, `Application/Catalog/BlockTime` | T-122 | `tests/Feature/Catalog/SchedulesTest` | F1 | Pendiente |
@@ -130,19 +130,19 @@
 | RNF-01 | Reverb, `emitted_at`, monitor sintético | T-008, T-203, T-206, T-207, T-344 | `spikes/t008/latency-40.json` (p95 18,820 ms en local) + `tests/Load/ws-latency.js` (p95 < 200 ms) | En curso (F0; carga real pendiente) |
 | RNF-02 | Consultas indexadas, `GetAvailability`, `ConfirmAppointment` | T-133, T-171, T-207 | k6: disponibilidad p95 < 300 ms; confirmación p95 < 600 ms | Pendiente |
 | RNF-03 | `RedisSlotHoldStore` + `FOR UPDATE` | T-141 | `tests/Concurrency/ConcurrentBookingTest` | Pendiente |
-| RNF-04 | `TenantScope`, canales autorizados | T-110 | `tests/Integration/Tenancy/TenantIsolationTest` | Pendiente |
+| RNF-04 | `TenantScope`, `TenantCache`, `TenantAwareJob`, canales autorizados | T-110 | `tests/Integration/Tenancy/TenantIsolationTest` (HTTP, caché, colas y canales) | Cumple (F1 — E-02) |
 | RNF-05 | Despliegue, monitoreo, alertas | T-170 | Monitor de disponibilidad en *staging*/producción | Pendiente |
-| RNF-06 | Página de reserva Blade/Alpine con ≤ 250 KB en primera carga y TTI ≤ 3 s en 3G rápida (ADR-005); `client_pwa` solo experimental | T-009, T-164, T-165 | `spikes/t009/` (2,32 MB descartan Flutter Web) + Lighthouse CI/WebPageTest sobre la página Blade + Playwright E2E | En curso (F1; presupuesto verificado en T-164) |
+| RNF-06 | Página de reserva Blade/Alpine con ≤ 250 KB en primera carga y TTI ≤ 3 s en 3G rápida (ADR-005); el cliente no usa Flutter | T-009, T-164, T-165 | `spikes/t009/` (2,32 MB descartan Flutter Web) + Lighthouse CI/WebPageTest sobre la página Blade + Playwright E2E | En curso (F1; presupuesto verificado en T-164) |
 | RNF-07 | `barber_app/.../chair_mode`, `fadespace_ui` | T-220, T-223, T-225 | *Golden tests* + prueba manual con cronómetro | Pendiente |
 | RNF-08 | Layouts responsive, apps Android 8+/iOS 15+ | T-012, T-150, T-229, T-343 | Checklist 360 px y dispositivos reales | Pendiente |
 | RNF-09 | `fadespace_ui`, vistas Blade/Livewire | T-343 | Checklist WCAG 2.1 AA + pruebas de semántica | Pendiente |
-| RNF-10 | Sanctum, `RateLimiter`, TLS/WSS | T-108, T-342 | `tests/Feature/Auth/*`, checklist OWASP ASVS | Pendiente |
+| RNF-10 | Sanctum, `RateLimiter`, TLS/WSS | T-108, T-342 | `tests/Feature/Auth/*`, checklist OWASP ASVS | En curso (F1: login, token y *throttle* implementados; ASVS en T-342) |
 | RNF-11 | Consentimiento, anonimización, minimización | T-139, T-341 | `tests/Feature/Privacy/*` + revisión documental | Pendiente |
 | RNF-12 | `RequestContext`, logs JSON, métricas | T-014, T-206 | `tests/Feature/Observability/*` (formato JSON y enmascarado) + alertas configuradas | En curso (F0, base; métricas/alertas en F2) |
-| RNF-13 | Pint, Larastan, `flutter analyze`, cobertura | T-005, T-011 | `composer quality` y `melos exec … flutter test` en verde + pipeline de CI remoto | Cumple en F0 (run 44215818457 verde; cobertura formal llega con F1) |
+| RNF-13 | Pint, Larastan, `flutter analyze`, cobertura | T-005, T-011 | `composer quality` (Pint + PHPStan 8 + Pest 63/251) y `melos exec … flutter test` en verde + pipeline de CI remoto | Cumple en F0/F1 (run 44215818457 verde; cobertura formal pendiente) |
 | RNF-14 | Índices, `preventLazyLoading`, *eager loading* | T-005, T-130, T-133 | `preventLazyLoading` activo en `EloquentServiceProvider`; `tests/Feature/Performance/NoLazyLoadingTest` + `EXPLAIN` en F1 | En curso (F0; índices en F1) |
 | RNF-15 | Degradación segura sin Redis; sondeo | T-208, T-228, T-344 | `tests/Integration/Resilience/RedisDownTest` (ESC-25) | Pendiente |
-| RNF-16 | l10n `es-CO`, `COP`, `America/Bogota` | T-012, T-106 | ARB `es`/`es_CO` + `flutter gen-l10n`; `TenantSettings` en F1 | En curso (F0; tenant settings en F1) |
+| RNF-16 | l10n `es-CO`, `COP`, `America/Bogota` | T-012, T-106 | ARB `es`/`es_CO` + `flutter gen-l10n`; `TenantSettings` con valores por defecto en `tenant:create` | En curso (F1: settings del tenant implementados en E-02; l10n desde F0) |
 | RNF-17 | Respaldos MySQL y restauración | T-170, T-345 | Simulacro de restauración documentado | Pendiente |
 | RNF-18 | Aplicación *stateless*, Reverb con Redis | T-010, T-100, T-201 | `compose.yaml` (6 servicios, *healthchecks*) + prueba con 2 nodos | Cumple en local (T-100: stack, *seed* y Reverb validados; escalado en T-201) |
 | RNF-19 | `X-Client-Version`, `/api/v1`, OpenAPI | T-221, T-345 | `tests/Feature/Api/ClientVersionTest` + contrato OpenAPI | Pendiente |
@@ -242,7 +242,7 @@
 | ESC-04 Concurrencia sin overbooking | F1 | RF-11 | `tests/Concurrency/ConcurrentBookingTest` | Pendiente |
 | ESC-05 OTP inválido o vencido | F1 | RF-10 | `tests/Feature/Booking/OtpTest` | Pendiente |
 | ESC-06 Primer disponible | F1 | RF-12 | `tests/Unit/Domain/Scheduling/FirstAvailableSelectorTest` | Pendiente |
-| ESC-07 Aislamiento multi-tenant | F1 | RF-02 | `tests/Integration/Tenancy/TenantIsolationTest` | Pendiente |
+| ESC-07 Aislamiento multi-tenant | F1 | RF-02 | `tests/Integration/Tenancy/TenantIsolationTest` | Completado (E-02) |
 | ESC-08 Cliente en Silla en un toque | F2 | RF-19 | `tests/Feature/Chair/StartServiceTest` | Pendiente |
 | ESC-09 Cobro con comisión porcentual | F2 | RF-20, RF-29 | `tests/Feature/Chair/CompleteAndChargeTest` | Pendiente |
 | ESC-10 Comisión fija por servicio | F2 | RF-29 | `tests/Unit/Domain/Billing/CommissionEngineTest` | Pendiente |
@@ -257,7 +257,7 @@
 | ESC-19 Rescate de hueco muerto | F3 | RF-34 | `tests/Feature/Rescue/GapOfferTest` | Pendiente |
 | ESC-20 Límite del plan | F3 | RF-37 | `tests/Feature/Tenancy/PlanLimitsTest` | Pendiente |
 | ESC-21 Reconexión y resincronización | F2 | RF-28 | `tests/Feature/Realtime/SnapshotTest`, `test/realtime/reconnect_test.dart` | Pendiente |
-| ESC-22 Permisos por rol | F1 | RF-03 | `tests/Feature/Auth/RolePermissionsTest` | Pendiente |
+| ESC-22 Permisos por rol | F1 | RF-03 | `tests/Feature/Auth/RolePermissionsTest` | Completado (E-02) |
 | ESC-23 Límite de envíos de OTP | F1 | RF-10 | `tests/Feature/Booking/OtpRateLimitTest` | Pendiente |
 | ESC-24 Transición de estado inválida | F1 | RF-15 | `tests/Unit/Domain/Scheduling/AppointmentStateMachineTest` | Pendiente |
 | ESC-25 Redis no disponible | F2 | RF-28, RNF-15 | `tests/Integration/Resilience/RedisDownTest` | Pendiente |
@@ -292,6 +292,26 @@
 | T-014 | `[x]` | `app/Infrastructure/Observability/`, `/api/v1/health` | — |
 | T-100 | `[x]` | Docker Compose, CI remoto y protección de rama verificados el 2026-11-17; PR #1 y #2 fusionados con *squash* | — |
 
+### 7.2 Estado de E-02 (F1) al 2026-11-23
+
+| Tarea | Estado | Evidencia principal | Pendiente |
+|---|---|---|---|
+| T-101 | `[x]` | Migración/modelo/factory de `tenants`, `TenantDomain`, `TenantSettings`; `ProvisionTenantTest` | — |
+| T-102 | `[x]` | `BelongsToTenant` + `TenantScope` *fail-closed*; aislamiento de lectura/escritura y `tenant_id` del cliente ignorado | — |
+| T-103 | `[x]` | `ResolveTenant` (solo `Host`) + caché de dominio + `EnsureTenantActive`; `ResolveTenantTest` | — |
+| T-104 | `[x]` | `TenantContext` *scoped* + `TenantAwareJob`; prueba de restauración/liberación | — |
+| T-105 | `[x]` | `TenantCache` con prefijo `t:{tenantId}:`; prueba de aislamiento de claves | — |
+| T-106 | `[x]` | `tenant:create` + `ProvisionTenant`; defaults `America/Bogota`, `COP`, cuadrícula 15 min | — |
+| T-107 | `[x]` | Migración de `users` (tenant, rol, comisión, único por tenant) + Sanctum 4.5.0 | — |
+| T-108 | `[x]` | `login`/`logout`/`me` y listado/revocación de dispositivos, *throttle* y auditoría; `StaffAuthTest` | — |
+| T-109 | `[x]` | `StaffPolicy` + `EnsureStaffToken`; `RolePermissionsTest` | — |
+| T-110 | `[x]` | `TenantIsolationTest` (HTTP, caché, colas y canales) en CI | Extensión a citas en T-202 (F2) |
+| T-111 | `[x]` | `ManageBarber` + `BarberController` + `PlanGate`; `BarbersTest` y `PlanGateTest` | Reasignación real de citas al existir T-130/T-140; UI en T-151 |
+
+**Calidad ejecutada el 2026-11-23:** Pint limpio, PHPStan nivel 8 sin errores, Pest **63 pruebas / 251 aserciones**,
+`migrate:fresh --seed` correcto sobre SQLite. Cambio de alcance **CC-03**: el cliente no usa Flutter y
+`mobile/apps/client_pwa` se elimina; Flutter queda solo para la app del barbero.
+
 ---
 
 ## 8. Registro de cambios
@@ -302,3 +322,4 @@
 | 1.1 | 2026-11-14 | Avance de E-01: T-005, T-006, T-012, T-013 y T-014 completadas; T-008…T-011 en curso con evidencia en `spikes/`; ADR-001…007 y 010 registrados | Diego Alejandro Zamora Gallego |
 | 1.2 | 2026-11-17 | Cierre de E-01: T-007 aprobada (G1/G2); T-009 con ADR-005 aplicado; T-160…T-165 re-planificadas a Blade/Alpine; alta de T-100 (traslado de T-010/T-011); RNF-06 pasa a ≤ 250 KB/TTI ≤ 3 s | Diego Alejandro Zamora Gallego |
 | 1.3 | 2026-11-17 | T-100 completada: T-010 y T-011 pasan a `[x]`; CI remoto verde y `main` protegida con 3 checks obligatorios; C-08, C-15, RNF-13 y RNF-18 actualizados | Diego Alejandro Zamora Gallego |
+| 1.4 | 2026-11-23 | **E-02 cerrada:** T-101…T-111 en `[x]`; RF-01…RF-04, RNF-04/RNF-10/RNF-16, C-03/C-12/C-15, ESC-07 y ESC-22 actualizados. **CC-03:** el cliente no usa Flutter; se elimina `client_pwa` y RNF-06 se ajusta | Diego Alejandro Zamora Gallego |

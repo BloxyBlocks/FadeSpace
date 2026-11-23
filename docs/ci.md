@@ -11,7 +11,7 @@ Archivo: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). Se dispara e
 | Job | Comando efectivo | Qué garantiza |
 |---|---|---|
 | `backend` | `composer lint` → `composer analyse` → `composer audit` → `composer test` | PSR-12 (Pint), Larastan nivel 8, dependencias sin vulnerabilidades conocidas, suite Pest (incluye pruebas de arquitectura). |
-| `mobile` | `dart format --output=none --set-exit-if-changed .` → `flutter analyze` → `dart run melos exec --dir-exists=test -- flutter test` | Formato, `very_good_analysis` y pruebas de los 6 paquetes. |
+| `mobile` | `dart format --output=none --set-exit-if-changed .` → `flutter analyze` → `dart run melos exec --dir-exists=test -- flutter test` | Formato, `very_good_analysis` y pruebas de la app del barbero y los 4 paquetes. |
 | `infra` | `docker compose config --quiet` | El `compose.yaml` es válido y no tiene referencias rotas. |
 
 Versiones fijadas: PHP **8.4** (extensiones `bcmath, intl, pdo_mysql, pdo_sqlite, sodium, sqlite3, zip`), Flutter

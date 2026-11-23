@@ -4,8 +4,9 @@ Monorepo de FadeSpace: API y dashboard (Laravel), app del barbero (Flutter) y p�
 (Blade/Alpine), más la documentación de especificación, plan, tareas y decisiones de arquitectura.
 
 > **Estado:** F0 cerrada en G2 el 2026-11-17 y **validada en entorno real**: el stack de Docker Compose levanta,
-> migra y siembra; el CI remoto está en verde y `main` está protegida (T-100). F1 en preparación; ver
-> [`docs/status/E-01-report.md`](docs/status/E-01-report.md).
+> migra y siembra; el CI remoto está en verde y `main` está protegida (T-100). **E-02 (multi-tenancy e identidad)
+> cerrada el 2026-11-23**; F1 en curso. Ver
+> [`docs/status/E-01-report.md`](docs/status/E-01-report.md) y [`docs/status/E-02-report.md`](docs/status/E-02-report.md).
 
 ## Estructura
 
@@ -16,7 +17,6 @@ backend/                 Laravel 13 (API /api/v1, Livewire, Reverb)
 infra/docker/            Dockerfile PHP-FPM, php.ini, Nginx
 mobile/                  Monorepo Flutter (Melos + pub workspaces)
   apps/barber_app        App del barbero (Modo Silla)
-  apps/client_pwa        Cáscara Flutter Web (experimento, ver ADR-005)
   packages/              fadespace_core · fadespace_api · fadespace_realtime · fadespace_ui
 docs/                    Constitución, spec, plan, tareas, trazabilidad y ADR
 spikes/                  Evidencia reproducible de los spikes T-008 y T-009
@@ -53,12 +53,12 @@ Servicios: `composer dev` levanta API, colas, logs y Vite. Endpoint de salud: `G
 cd mobile
 flutter pub get                      # resuelve todo el workspace
 dart pub global activate melos 8.10.1
-melos list                           # 6 paquetes
+melos list                           # 5 paquetes
 melos exec --dir-exists=test -- flutter test
 flutter analyze
 ```
 
-Generación de textos (`es` / `es_CO`): `cd mobile/apps/barber_app && flutter gen-l10n` (ídem `client_pwa`).
+Generación de textos (`es` / `es_CO`): `cd mobile/apps/barber_app && flutter gen-l10n`.
 
 ## Stack local con Docker
 

@@ -1,5 +1,5 @@
 name: fadespace_mobile
-description: Monorepo Flutter de FadeSpace (app del barbero, PWA del cliente y paquetes compartidos).
+description: Monorepo Flutter de FadeSpace (app del barbero y paquetes compartidos; el cliente usa la página web liviana).
 publish_to: none
 version: 0.1.0
 
@@ -8,7 +8,6 @@ environment:
 
 workspace:
   - apps/barber_app
-  - apps/client_pwa
   - packages/fadespace_api
   - packages/fadespace_core
   - packages/fadespace_realtime

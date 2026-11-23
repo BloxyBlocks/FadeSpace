@@ -15,8 +15,9 @@ La app del barbero debe sostener cuatro flujos simultáneos mientras el barbero 
 4. Conexión intermitente: hay que mostrar el estado (en línea, reconectando, sin conexión) y reintentar sin perder
    el contexto de la pantalla.
 
-En F0 ya existen `apps/barber_app` y `apps/client_pwa` con la navegación implementada, así que este ADR documenta y
-fija la decisión que el código ya materializa.
+En F0 ya existía `apps/barber_app` (y, como experimento, `apps/client_pwa`) con navegación implementada, así que este
+ADR documenta y fija la decisión que el código ya materializa. **Desde CC-03 (2026-11-23) el cliente no usa Flutter:**
+`apps/client_pwa` se eliminó y este ADR aplica solo a la app del barbero.
 
 ## Decisión
 
@@ -76,8 +77,7 @@ fija la decisión que el código ya materializa.
 
 - `apps/barber_app/test/widget_test.dart`: navegación entre Agenda, Modo Silla, Ganancias y Ajustes; textos en
   español desde ARB.
-- `apps/client_pwa/test/widget_test.dart`: flujo de reserva, confirmación y "Mi cita" con rutas reales.
-- `flutter analyze` limpio con `very_good_analysis` en los 6 paquetes (Melos), ejecutado en CI.
+- `flutter analyze` limpio con `very_good_analysis` en el workspace (Melos), ejecutado en CI.
 - F2: prueba de reconexión que verifica que el estado de la pantalla se conserva y se re-sincroniza el *snapshot*.
 
 ## Referencias
