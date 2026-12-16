@@ -14,4 +14,9 @@ final readonly class EloquentTransactionManager implements TransactionManager
     {
         return DB::transaction($operation);
     }
+
+    public function afterCommit(Closure $callback): void
+    {
+        DB::afterCommit($callback);
+    }
 }

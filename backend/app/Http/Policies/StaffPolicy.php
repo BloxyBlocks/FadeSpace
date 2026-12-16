@@ -16,6 +16,21 @@ final class StaffPolicy
         return $user->is_active && $user->isAdmin();
     }
 
+    public function manageServices(User $user): bool
+    {
+        return $user->is_active && $user->isAdmin();
+    }
+
+    public function manageSettings(User $user): bool
+    {
+        return $user->is_active && $user->isAdmin();
+    }
+
+    public function manageSchedules(User $user): bool
+    {
+        return $user->is_active && $user->isAdmin();
+    }
+
     public function viewStaff(User $user, User $staff): bool
     {
         return $user->is_active

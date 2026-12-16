@@ -1,7 +1,7 @@
 # Especificación funcional y técnica — FadeSpace
 
-**Versión:** 1.1  
-**Estado:** Aprobada en G1 y actualizada en G2 el 2026-11-17 · OQ-01…OQ-07 resueltas en §12  
+**Versión:** 1.3  
+**Estado:** Aprobada en G1 y actualizada en G2 el 2026-11-17 · OQ-01…OQ-07 resueltas en §12 · contrato de configuración y API de E-03 documentado en §8.8 (2026-12-02) · reserva Zero-Login de E-04 documentada en §8.9 (2026-12-04)  
 **Autor:** Diego Alejandro Zamora Gallego  
 **Iniciativa:** Bloxysoft  
 **Producto:** Plataforma SaaS multi-tenant de gestión, agendamiento y cobros para barberías  
@@ -537,6 +537,169 @@ Canales (todos con autorización por tenant):
 
 Cada *payload* incluye `version`, `emitted_at` (UTC, ms) y `tenant_id`, para medir latencia y ordenar eventos.
 
+### 8.8 Configuración del tenant y API administrativa (E-03)
+
+`tenants.settings` se valida en dominio antes de persistirse. Esquema vigente:
+
+```json
+{
+  "timezone": "America/Bogota",
+  "currency": "COP",
+  "locale": "es_CO",
+  "slot_grid_minutes": 15,
+  "min_advance_minutes": 30,
+  "max_advance_days": 30,
+  "cancel_window_minutes": 60,
+  "grace_minutes": 15,
+  "payment_methods": ["cash", "nequi", "daviplata", "card", "transfer"],
+  "business_hours": [
+    { "weekday": 0, "is_open": false, "opens_at": "09:00", "closes_at": "19:00" },
+    { "weekday": 1, "is_open": true, "opens_at": "09:00", "closes_at": "19:00" }
+  ],
+  "brand": {
+    "primary_color": "#111827",
+    "secondary_color": "#1F2937",
+    "accent_color": "#F59E0B"
+  }
+}
+```
+
+> Ejemplo abreviado: el arreglo real de `business_hours` siempre contiene los siete días.
+
+Reglas de validación:
+
+- `business_hours` contiene exactamente los siete días (`0` domingo … `6` sábado), sin huecos ni duplicados; los
+  días abiertos exigen `opens_at < closes_at` en formato `HH:MM`.
+- `slot_grid_minutes` ∈ {5, 10, 15, 20, 30}; `max_advance_days` ∈ [1, 365]. Los valores de antelación, cancelación y
+  gracia no pueden ser negativos; la antelación mínima y la ventana de cancelación tienen tope de 7 días, y la gracia
+  de 4 horas.
+- `payment_methods` no puede estar vacío ni repetir valores; solo admite los métodos de `transactions`.
+- `brand.*` usa `#RRGGBB`; un `PATCH` parcial mezcla los colores enviados con los existentes.
+
+Endpoints administrativos (solo `admin` activo, tenant resuelto por `Host`):
+
+| Método | Ruta | Uso |
+|---|---|---|
+| `GET/PATCH` | `/api/v1/admin/settings` | Consultar o actualizar la configuración |
+| `GET/POST` | `/api/v1/admin/services` | Listar (activos; `?include_inactive=1` para administración) o crear |
+| `GET/PATCH` | `/api/v1/admin/services/{service}` | Ver o editar un servicio |
+| `POST` | `/api/v1/admin/services/{service}/activate` · `/deactivate` | Reactivar o dar de baja lógica |
+| `GET/PUT/DELETE` | `/api/v1/admin/barbers/{barber}/schedules` | Consultar, reemplazar o vaciar el horario semanal |
+| `GET/POST` | `/api/v1/admin/barbers/{barber}/time-blocks` | Listar (filtros `from`/`to`) o crear bloqueos |
+| `DELETE` | `/api/v1/admin/barbers/{barber}/time-blocks/{block}` | Eliminar un bloqueo |
+
+`barber_schedules` admite **varias franjas por día** y cada una debe caber en el horario de atención del tenant.
+`time_blocks` se almacena en UTC y no puede traslaparse con otro bloqueo del mismo barbero. El catálogo activo se
+cachea en `t:{tenantId}:catalog` (TTL 1 h) y se invalida en cada mutación; la configuración invalida además
+`tenant:domain:{domain}`.
+
+### 8.9 Disponibilidad y reserva Zero-Login (E-04)
+
+Todos los endpoints públicos resuelven el tenant por `Host`; ninguno acepta `tenant_id` del cliente.
+
+**Disponibilidad**
+
+`GET /api/v1/public/availability?service_ids[]=1&service_ids[]=2&date=2026-12-07[&barber_id=3]`
+
+- `service_ids` debe traer al menos un servicio activo del tenant; `date` usa `Y-m-d` en la zona del tenant.
+- La respuesta incluye `date`, `timezone`, `occupied_minutes` (Σ duraciones), `buffer_minutes` (mayor *buffer*),
+  `barbers` y `slots`; cada franja expone `start`/`end` en UTC y `barber_ids` disponibles. Se excluyen citas activas,
+  bloqueos, *holds* vivos y fechas fuera de las antelaciones mínima/máxima.
+- La cuadrícula (`slot_grid_minutes`) y el horario de atención provienen de `tenants.settings`; el horario del barbero
+  puede tener varias franjas por día.
+
+**Hold temporal**
+
+`POST /api/v1/public/holds` con `service_ids`, `barber_id`, `start` y `session_id` (16–64 caracteres) devuelve `201`
+con `id`, `expires_at` (180 s por defecto) y el rango reservado. Un *hold* por sesión: crear otro reemplaza el anterior.
+`DELETE /api/v1/public/holds/{hold}?session_id=…` devuelve `204`. Códigos: `SLOT_HELD` (409), `HOLD_NOT_FOUND` (404) y
+`BOOKING_SESSION_REQUIRED` (422). La disponibilidad se invalida de inmediato al crear el *hold*.
+
+**OTP y cliente**
+
+- `POST /api/v1/public/otp/request`: `name`, `phone` (E.164), `consent: true` y `whatsapp_opt_in` opcional; responde
+  `202` con `expires_at` y el cliente resuelto. El código solo se incluye como `debug_code` con
+  `BOOKING_OTP_DEBUG=true`; nunca se almacena en claro.
+- `POST /api/v1/public/otp/verify`: `phone` y `code` de 6 dígitos; responde `201` con un token Sanctum de tipo
+  `Bearer`, *ability* `customer:booking` y vigencia de 30 días.
+- Límites: 5 intentos por OTP, 3 solicitudes/hora por teléfono y 10/hora por IP; excederlos devuelve `429`
+  (`OTP_RATE_LIMITED`, `RATE_LIMITED`) y un OTP inválido/vencido devuelve `OTP_INVALID`/`OTP_EXPIRED` (422).
+
+**Confirmación**
+
+`POST /api/v1/public/appointments` exige `Authorization: Bearer <token de cliente>` e `Idempotency-Key` (≤ 64
+caracteres) y recibe `barber_id`, `service_ids`, `start` y `hold_id` opcional.
+
+- La confirmación se ejecuta en una transacción con bloqueo pesimista por barbero, revalida disponibilidad dentro de
+  la transacción y guarda el *snapshot* de nombre, precio, duración y *buffer* de cada servicio.
+- Repetir la misma `Idempotency-Key` devuelve la misma cita sin duplicarla. Si la franja se ocupó, devuelve
+  `SLOT_TAKEN` (409); un *hold* vencido o de otra franja devuelve `HOLD_EXPIRED`/`HOLD_MISMATCH` (409).
+- La cita confirmada publica su evento después del *commit* y registra auditoría `appointment.confirmed`.
+
+**Citas del cliente**
+
+Con el token `customer:booking`: `GET /api/v1/public/customer/appointments`, `GET .../{appointment}`,
+`POST .../{appointment}/cancel` y `POST .../{appointment}/reschedule` (`start`). Cancelar o reprogramar exige estar
+dentro de `cancel_window_minutes`; fuera de la ventana devuelve `CANCELLATION_WINDOW_CLOSED` (409). El cliente solo
+puede ver y mutar sus propias citas.
+
+**Gestión por personal**
+
+Bajo `/api/v1/admin/appointments`: `GET ?date=Y-m-d[&barber_id=]`, `POST` (con `Idempotency-Key`, mismo motor de
+confirmación), `POST .../{appointment}/cancel`, `POST .../{appointment}/no-show` y
+`GET /no-show-suggestions`. El barbero solo opera sus propias citas; el administrador, todas las del tenant.
+
+**Estados y automatizaciones**
+
+Transiciones válidas: `pending → confirmed|cancelled`, `confirmed → in_chair|cancelled|no_show`,
+`in_chair → completed`; el resto devuelve `INVALID_STATUS_TRANSITION` (409). `MarkNoShow` exige superar
+`grace_minutes` (`NO_SHOW_TOO_EARLY` en caso contrario).
+
+| Comando | Frecuencia | Efecto |
+|---|---|---|
+| `appointments:expire-pending` | Cada minuto | Cancela `pending` creadas hace más de `BOOKING_PENDING_EXPIRY` (60 min) con `cancelled_by=system` |
+| `appointments:suggest-no-show` | Cada 10 minutos | Emite `AppointmentNoShowSuggested` para citas `confirmed` que superaron `grace_minutes` |
+
+Parámetros por defecto en `config/booking.php`: OTP 300 s/5 intentos, *hold* 180 s, token de cliente 30 días y
+expiración de pendientes 60 min.
+
+### 8.10 Dashboard administrativo (E-05)
+
+El panel es una aplicación web Laravel con componentes Livewire de página completa (ADR-011). Todas las rutas
+resuelven el tenant por `Host`; el inicio de sesión usa la sesión del ADR-002 y el resto exige rol administrador.
+
+| Ruta | Propósito | Acceso |
+|---|---|---|
+| `GET /login` | Inicio de sesión con teléfono E.164 y contraseña | Público del tenant |
+| `POST /logout` | Cierre de sesión | Autenticado |
+| `GET /dashboard` | KPIs del día por fecha y ocupación por silla | Administrador |
+| `GET /agenda` | Agenda diaria por silla | Administrador |
+| `GET /barberos` | Alta, edición y activación de barberos | Administrador |
+| `GET /servicios` | Alta, edición y activación de servicios | Administrador |
+| `GET /horarios` | Franjas semanales por barbero | Administrador |
+| `GET /configuracion` | Horario de atención, reglas de reserva, pagos y marca | Administrador |
+| `GET /auditoria` | Eventos auditables filtrables | Administrador |
+
+Reglas del panel:
+
+- **Autenticación:** solo cuentas activas con rol `admin`; un barbero autenticado recibe `403`. Las
+  credenciales inválidas no revelan si el teléfono existe.
+- **Mutaciones:** cada formulario valida en el componente y delega en el caso de uso correspondiente
+  (`ManageBarber`, `ManageService`, `ManageSchedule`, `UpdateTenantSettings`). Las excepciones de dominio se
+  muestran con su mensaje y no se persiste nada parcial.
+- **Agenda:** crear una cita manual reutiliza `ConfirmAppointment` (estado `confirmed`, origen `admin`);
+  mover una cita usa `RescheduleAppointment` con `customerId = null` y cancelar usa `CancelAppointment`
+  con `cancelledBy = admin`. Un traslape devuelve `SLOT_TAKEN`.
+- **KPIs:** `DailyMetricsCalculator` cuenta citas por estado y minutos reservados solo con estados que
+  consumen la silla (`pending`, `confirmed`, `in_chair`, `completed`); canceladas y no-show se informan
+  aparte. La ocupación es la suma de minutos reservados sobre la capacidad diaria de las sillas activas
+  con horario; una capacidad cero produce `0 %`.
+- **Auditoría:** el administrador filtra por acción, entidad y rango de fechas inclusivo, y ve actor, IP y
+  el *diff* antes/después. El `tenant_id` nunca se elige desde la interfaz; toda consulta queda acotada al
+  tenant resuelto y paginada (25 eventos por página).
+- **Layout:** navegación lateral responsive con menú colapsable en móvil; el nombre de la barbería y el
+  usuario salen del tenant y la sesión, no del formulario.
+
 ---
 
 ## 9. Planes SaaS (RF-36, RF-37)
@@ -774,3 +937,6 @@ Escenario: ESC-26 Idempotencia al cobrar
 | CC-01 | 2026-11-17 | Aprobación de la especificación; OQ-01…OQ-07 resueltas en §12; matriz de planes de §9 aceptada como línea base. | Cierre de G1 y de las preguntas abiertas que bloqueaban F1. | G1 |
 | CC-02 | 2026-11-17 | Enmienda de alcance por ADR-005: el embudo público de reserva se sirve con Blade/Alpine y RNF-06 pasa a ≤ 250 KB/TTI ≤ 3 s; `client_pwa` queda experimental. Se re-planifican T-160…T-165 y se crea T-100 para validar Docker y CI remoto. | El *spike* T-009 midió 2,32 MB (> 2 MB) y TTI no medible; la validación de infraestructura no era posible en F0. | G2 |
 | CC-03 | 2026-11-23 | El cliente no usa Flutter: se elimina `apps/client_pwa`, el workspace Flutter queda solo con la app del barbero y RNF-06 deja de contemplar una PWA Flutter. | Decisión de producto: una sola experiencia de cliente (página liviana) y una sola app Flutter (barbero), sin código experimental que mantener. | E-02 |
+| CC-04 | 2026-12-02 | Se documenta en §8.8 el esquema concreto de `tenants.settings` (`business_hours`, `brand`), sus reglas de validación, la API administrativa de E-03 y el soporte de varias franjas horarias por día. | El contrato implementado en E-03 debía quedar en la especificación para que disponibilidad, agenda y UI de T-151 consuman el mismo esquema. | E-03 |
+| CC-05 | 2026-12-04 | Se documenta en §8.9 el contrato de reserva Zero-Login de E-04: disponibilidad, *holds*, OTP/token de cliente, confirmación idempotente bajo *lock*, citas del cliente, gestión por personal, estados y comandos programados. | Las pantallas de E-06 y la agenda de E-05 necesitan un contrato estable de disponibilidad, errores y automatizaciones antes de implementarse. | E-04 |
+| CC-06 | 2026-12-15 | Se documenta en §8.10 el dashboard administrativo de E-05: rutas, autenticación web con rol administrador, mutaciones delegadas en casos de uso, agenda por silla, semántica de KPIs y filtros de auditoría. Se registra ADR-011 (Livewire 4 + Alpine). | El contrato del panel debía quedar fijado antes de E-06/E-07 y justificar la dependencia nueva exigida por C-17. | E-05 |

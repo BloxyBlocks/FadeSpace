@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 use App\Domain\Shared\DomainException;
 use App\Http\Middleware\AssignRequestContext;
+use App\Http\Middleware\EnsureCustomerToken;
+use App\Http\Middleware\EnsureDashboardAdmin;
 use App\Http\Middleware\EnsureStaffToken;
 use App\Http\Middleware\EnsureTenantActive;
+use App\Http\Middleware\RequireIdempotencyKey;
 use App\Infrastructure\Tenancy\ResolveTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -33,6 +36,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant' => ResolveTenant::class,
             'tenant.active' => EnsureTenantActive::class,
             'staff.token' => EnsureStaffToken::class,
+            'customer.token' => EnsureCustomerToken::class,
+            'dashboard.admin' => EnsureDashboardAdmin::class,
+            'idempotency' => RequireIdempotencyKey::class,
         ]);
 
         // El tenant debe resolverse (y validarse) antes de autenticar: Sanctum
@@ -53,14 +59,23 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $exceptions->render(function (DomainException $exception, Request $request) {
-            if (! $request->is('api/*') && ! $request->expectsJson()) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'code' => $exception->errorCode(),
+                    'message' => $exception->getMessage(),
+                    'details' => [],
+                ], $exception->httpStatus());
+            }
+
+            // Los errores de una acción Livewire se manejan en el componente;
+            // devolver HTML rompería el protocolo del update.
+            if ($request->hasHeader('X-Livewire')) {
                 return null;
             }
 
-            return response()->json([
-                'code' => $exception->errorCode(),
+            return response()->view('errors.domain', [
+                'errorCode' => $exception->errorCode(),
                 'message' => $exception->getMessage(),
-                'details' => [],
             ], $exception->httpStatus());
         });
 

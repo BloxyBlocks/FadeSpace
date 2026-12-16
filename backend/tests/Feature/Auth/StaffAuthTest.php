@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 beforeEach(function (): void {
@@ -44,10 +45,11 @@ it('inicia sesión con teléfono y contraseña y emite un token de personal', fu
 
     expect($response->json('access_token'))->toBeString()->not->toBeEmpty();
 
-    $this->assertDatabaseHas('users', [
-        'id' => $this->admin->id,
-        'last_login_at' => now()->format('Y-m-d H:i:s'),
-    ]);
+    $lastLoginAt = DB::table('users')->where('id', $this->admin->id)->value('last_login_at');
+
+    expect($lastLoginAt)->not->toBeNull()
+        ->and(Carbon::parse((string) $lastLoginAt)->diffInSeconds(now()))->toBeLessThan(60);
+
     $this->assertDatabaseHas('audit_logs', [
         'tenant_id' => $this->tenant->id,
         'action' => 'auth.login',

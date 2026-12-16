@@ -26,6 +26,7 @@
 | [ADR-006](ADR-006-otp-provider.md) | OTP por SMS con Twilio en F1 detrás de `OtpChannel`; WhatsApp Cloud API en F3 | F0 | Aceptado en G2 (2026-11-17) |
 | [ADR-007](ADR-007-flutter-state-navigation.md) | Riverpod 3 + `go_router` 18 con `StatefulShellRoute` | F0 | Aceptado |
 | [ADR-010](ADR-010-toolchain-baseline.md) | Línea base de toolchain: PHP 8.4, Laravel 13, Pest 5, Larastan 3, Flutter 3.50, Melos 8 | F0 | Aceptado |
+| [ADR-011](ADR-011-livewire-dashboard.md) | Dashboard administrativo con Livewire 4 + Alpine sobre la sesión web del ADR-002 y los casos de uso existentes | F1 (E-05) | Aceptado (sujeto a ratificación) |
 
 ## Evidencia de los *spikes*
 

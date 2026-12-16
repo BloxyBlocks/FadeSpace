@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Infrastructure\Booking\BookingServiceProvider;
+use App\Infrastructure\Catalog\CatalogServiceProvider;
 use App\Infrastructure\Identity\IdentityServiceProvider;
 use App\Infrastructure\Observability\ObservabilityServiceProvider;
 use App\Infrastructure\Persistence\Eloquent\EloquentServiceProvider;
@@ -14,4 +16,6 @@ return [
     EloquentServiceProvider::class,
     TenancyServiceProvider::class,
     IdentityServiceProvider::class,
+    CatalogServiceProvider::class,
+    BookingServiceProvider::class,
 ];

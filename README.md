@@ -5,8 +5,9 @@ Monorepo de FadeSpace: API y dashboard (Laravel), app del barbero (Flutter) y p�
 
 > **Estado:** F0 cerrada en G2 el 2026-11-17 y **validada en entorno real**: el stack de Docker Compose levanta,
 > migra y siembra; el CI remoto está en verde y `main` está protegida (T-100). **E-02 (multi-tenancy e identidad)
-> cerrada el 2026-11-23**; F1 en curso. Ver
-> [`docs/status/E-01-report.md`](docs/status/E-01-report.md) y [`docs/status/E-02-report.md`](docs/status/E-02-report.md).
+> cerrada el 2026-11-23**, **E-03 (catálogo, horarios y configuración) el 2026-12-02**, **E-04 (reserva Zero-Login)
+> el 2026-12-04** y **E-05 (dashboard administrativo) el 2026-12-15**; F1 en curso. Ver
+> [`docs/status/`](docs/status/) para los informes de cierre.
 
 ## Estructura
 

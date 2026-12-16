@@ -59,6 +59,33 @@ final readonly class EloquentTenantStore implements TenantStore
         return $tenant === null ? null : $this->toRecord($tenant);
     }
 
+    public function listAll(): array
+    {
+        return array_values(Tenant::query()
+            ->where('status', TenantStatus::Active->value)
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Tenant $tenant): TenantRecord => $this->toRecord($tenant))
+            ->all());
+    }
+
+    public function updateSettings(TenantId $id, TenantSettings $settings): TenantRecord
+    {
+        $tenant = Tenant::query()->find($id->value());
+
+        if ($tenant === null) {
+            throw new DomainException('TENANT_NOT_FOUND', 'La barbería no existe.', 404);
+        }
+
+        $tenant->forceFill(['settings' => $settings->toArray()])->save();
+
+        // La resolución dominio -> tenant guarda el TenantRecord completo:
+        // sin esta invalidación, los cambios tardarían hasta el TTL en verse.
+        $this->cache->store()->forget($this->domainKey($tenant->domain));
+
+        return $this->toRecord($tenant);
+    }
+
     private function toRecord(Tenant $tenant): TenantRecord
     {
         return new TenantRecord(

@@ -1,7 +1,7 @@
 # Tareas — FadeSpace
 
-**Versión:** 1.3  
-**Estado:** F0 cerrada en G2 (2026-11-17) · infraestructura validada en entorno real (T-100) · **E-02 cerrada (2026-11-23)** · F1 en curso  
+**Versión:** 1.5  
+**Estado:** F0 cerrada en G2 (2026-11-17) · infraestructura validada en entorno real (T-100) · **E-02 cerrada (2026-11-23)** · **E-03 cerrada (2026-12-02)** · **E-04 cerrada (2026-12-04)** · F1 en curso  
 **Autor:** Diego Alejandro Zamora Gallego  
 **Depende de:** `02-plan.md`
 
@@ -97,38 +97,123 @@ protección de rama aplicada (validado en T-100 el 2026-11-17).
 
 ### E-03 Catálogo, horarios y configuración
 
-- [ ] **T-120** Migración, CRUD y caché (`t:{tid}:catalog`) de `services` con invalidación explícita. _(RF-05, RN-06)_
-- [ ] **T-121** `TenantSettings`: esquema validado (horario de atención, zona horaria, marca, cuadrícula, antelación mínima/máxima, ventana de cancelación, gracia, métodos de pago) + endpoints. _(RF-06, RN-07, RN-10, RN-16, RN-40)_
-- [ ] **T-122** Migraciones y CRUD de `barber_schedules` y `time_blocks` (validación de traslapes y de horario). _(RF-07, RN-09)_
-- [ ] **T-123** *Seeders* de demostración: tenant, administrador, 3 barberos con distintas comisiones, servicios y horarios. _(C-15)_
+- [x] **T-120** Migración, CRUD y caché (`t:{tid}:catalog`) de `services` con invalidación explícita. _(RF-05, RN-06)_
+      → Migración `services` (nombre, precio, duración, *buffer*, `is_active`), modelo `Service` con `BelongsToTenant`,
+      `ManageService` + `ServiceController` (`GET/POST/PATCH`, activar/desactivar) y `EloquentServiceStore` con
+      `CatalogCache` (`t:{tenantId}:catalog`, TTL 1 h) invalidada en cada mutación. Baja lógica (RN-05). Pruebas:
+      `tests/Feature/Catalog/ServicesTest.php` (CRUD, duplicados, caché, aislamiento y permisos) y
+      `tests/Unit/Domain/Catalog/ScheduleWindowTest.php`.
+- [x] **T-121** `TenantSettings`: esquema validado (horario de atención, zona horaria, marca, cuadrícula, antelación mínima/máxima, ventana de cancelación, gracia, métodos de pago) + endpoints. _(RF-06, RN-07, RN-10, RN-16, RN-40)_
+      → `TenantSettings` amplía el esquema con `business_hours` (7 días, `BusinessDay`/`BusinessHours`) y `brand`
+      (`BrandColors`), valida métodos de pago, límites y rangos. `GET/PATCH /api/v1/admin/settings` con
+      `UpdateTenantSettings`; el cambio invalida `tenant:domain:{domain}` para que el `TenantRecord` cacheado no quede
+      obsoleto. Pruebas: `tests/Feature/Catalog/SettingsTest.php` y `tests/Unit/Tenancy/TenantSettingsTest.php`.
+- [x] **T-122** Migraciones y CRUD de `barber_schedules` y `time_blocks` (validación de traslapes y de horario). _(RF-07, RN-09)_
+      → Migraciones `barber_schedules` (múltiples franjas por día, índice por barbero/día) y `time_blocks`
+      (`quick_block`, `lunch`, `personal`, `vacation`, `other`; UTC; `created_by`). `ManageSchedule` reemplaza el
+      horario semanal validando traslapes y que cada franja quepa en el horario de atención del tenant;
+      `ManageTimeBlock` valida rango y traslapes por barbero. Endpoints anidados bajo `/admin/barbers/{barber}`.
+      Pruebas: `tests/Feature/Catalog/SchedulesTest.php`, `tests/Feature/Catalog/TimeBlocksTest.php`.
+- [x] **T-123** *Seeders* de demostración: tenant, administrador, 3 barberos con distintas comisiones, servicios y horarios. _(C-15)_
+      → `DatabaseSeeder` idempotente: tenant `demo.fadespace.test`, administrador, 3 barberos (`percentage`,
+      `fixed_service`, `chair_rental`), 4 servicios y horarios de lunes a sábado en dos franjas. Verificado con
+      `migrate:fresh --seed` y una segunda ejecución de `db:seed` (sin duplicados). Prueba:
+      `tests/Feature/Catalog/DatabaseSeederTest.php`.
+
+> **Estado al 2026-12-02:** **E-03 cerrada.** T-120…T-123 completadas con pruebas automatizadas; `composer quality`
+> en verde (Pint, PHPStan 8, `composer audit` sin avisos y Pest **95 pruebas / 432 aserciones**). Migraciones y
+> *seed* validados con `migrate:fresh --seed` sobre SQLite (idempotencia comprobada). Detalle en
+> `docs/status/E-03-report.md`.
 
 ### E-04 Disponibilidad y reserva Zero-Login
 
-- [ ] **T-130** Migraciones de `customers`, `appointments` y `appointment_services` con los índices obligatorios `(tenant_id, barber_id, scheduled_date, status)`, `(tenant_id, customer_id, scheduled_start)` y `(tenant_id, status, scheduled_start)`. _(RF-14, RF-15, RNF-14)_
-- [ ] **T-131** Dominio: `Money` (`bcmath`), `Phone` (E.164), `TimeRange`, `Clock`. _(C-06, C-18, RN-03)_
-- [ ] **T-132** `AvailabilityCalculator` + `SlotGrid` puros (citas, bloqueos, horarios, duración + *buffer*, antelación) con pruebas unitarias exhaustivas. Dep. T-131. _(RF-08, RN-07…RN-10)_
-- [ ] **T-133** Caso de uso `GetAvailability` + endpoint `GET /public/availability` (consultas indexadas, sin N+1). Dep. T-132. _(RF-08, RNF-02)_
-- [ ] **T-134** `FirstAvailableSelector` ("Primer disponible", desempate por menor carga). _(RF-12, RN-14, ESC-06)_
-- [ ] **T-135** `RedisSlotHoldStore` con *script* Lua atómico (crear, liberar, índice por barbero/día, TTL 180 s). _(RF-09, RN-11, D-04)_
-- [ ] **T-136** Casos de uso `CreateSlotHold`/`ReleaseSlotHold` y endpoints; la disponibilidad excluye *holds* vivos. Dep. T-135. _(RF-09, ESC-02, ESC-03)_
-- [ ] **T-137** OTP: `RedisOtpStore` (*hash*, intentos), interfaz `OtpChannel`, `SmsOtpChannel` (proveedor según ADR-006) y `LogChannel` para local; límites 3/h por teléfono y 10/h por IP. _(RF-10, RN-22, RN-23)_
-- [ ] **T-138** Endpoints `otp/request` y `otp/verify`; emisión de token de cliente (*ability* `customer:booking`, dispositivo recordado 30 días). Dep. T-137. _(RF-10, RN-24, ESC-05, ESC-23)_
-- [ ] **T-139** `CustomerResolver`: *upsert* por teléfono, registro de consentimiento de datos y de *opt-in* de WhatsApp. _(RF-14, RN-25)_
-- [ ] **T-140** `ConfirmAppointment`: transacción con `SELECT … FOR UPDATE` sobre el barbero, revalidación de traslapes y bloqueos, *snapshot* de servicios, consumo del *hold*, `Idempotency-Key`, auditoría y evento `afterCommit`. Dep. T-130, T-136, T-139. _(RF-11, RN-12, RN-13, RN-15, ESC-01)_
-- [ ] **T-141** **Prueba de concurrencia:** 50 confirmaciones simultáneas a una misma franja → exactamente 1 éxito y 49 `409`. Dep. T-140. _(RNF-03, ESC-04, C-05)_
-- [ ] **T-142** `AppointmentStateMachine` con transiciones válidas y pruebas de transiciones inválidas. _(RF-15, RN-17, RN-19, ESC-24)_
-- [ ] **T-143** Cancelación y reprogramación por el cliente (token) con ventana de cancelación configurable. Dep. T-142. _(RF-13, RN-16, ESC-18)_
-- [ ] **T-144** Cancelación por el personal, `MarkNoShow` y sugerencia de `no_show` tras el tiempo de gracia (*job*). Dep. T-142. _(RF-16, RN-20)_
-- [ ] **T-145** Comando programado `appointments:expire-pending` (citas `pending` > 60 min). _(RN-18)_
-- [ ] **T-146** Auditoría base: `audit_logs` y *listener* transaccional para inicio de sesión, cambios de comisión/precio, cancelaciones y revocaciones. _(RF-38, RN-46, C-14)_
+- [x] **T-130** Migraciones de `customers`, `appointments` y `appointment_services` con los índices obligatorios `(tenant_id, barber_id, scheduled_date, status)`, `(tenant_id, customer_id, scheduled_start)` y `(tenant_id, status, scheduled_start)`. _(RF-14, RF-15, RNF-14)_
+      → Migraciones `customers` (teléfono único por tenant, consentimiento, *opt-in* y anonimización), `appointments`
+      (estado, fecha local, rango UTC, *snapshot* de precio/*buffer*, referencia e `idempotency_key` única por tenant) y
+      `appointment_services` (nombre, precio, duración y *buffer* congelados). Modelos `Customer`, `Appointment` y
+      `AppointmentService` con `BelongsToTenant`; *factories* para pruebas.
+- [x] **T-131** Dominio: `Money` (`bcmath`), `Phone` (E.164), `TimeRange`, `Clock`. _(C-06, C-18, RN-03)_
+      → `Domain/Shared/Money` (dos decimales, `bcmath`, porcentaje *half-up*), `TimeRange` (traslapes y duración) y
+      `RateCounter`; se reutiliza `PhoneNumber` (E.164) y el puerto `Clock`. Pruebas: `MoneyTest`,
+      `PhoneNumberTest` y `DomainExceptionTest`.
+- [x] **T-132** `AvailabilityCalculator` + `SlotGrid` puros (citas, bloqueos, horarios, duración + *buffer*, antelación) con pruebas unitarias exhaustivas. Dep. T-131. _(RF-08, RN-07…RN-10)_
+      → `SlotGrid` genera la cuadrícula configurable y `AvailabilityCalculator` cruza horario del barbero, horario del
+      tenant, citas activas, bloqueos, *holds* y antelaciones; `ServiceDuration` acumula duración y aplica el mayor
+      *buffer* una sola vez. Pruebas: `SlotGridTest` y `AvailabilityCalculatorTest`.
+- [x] **T-133** Caso de uso `GetAvailability` + endpoint `GET /public/availability` (consultas indexadas, sin N+1). Dep. T-132. _(RF-08, RNF-02)_
+      → `GetAvailability` resuelve servicios y barberos en lote (`ServiceStore::findMany`,
+      `ScheduleStore::listForBarbers`, `TimeBlockStore::listForBarbersBetween`) y devuelve franjas UTC agrupadas por
+      inicio con los barberos disponibles. Endpoint público `GET /api/v1/public/availability`. Pruebas:
+      `tests/Feature/Booking/AvailabilityTest.php`.
+- [x] **T-134** `FirstAvailableSelector` ("Primer disponible", desempate por menor carga). _(RF-12, RN-14, ESC-06)_
+      → `FirstAvailableSelector` elige la franja más temprana y desempata por menor carga diaria y luego por
+      `barber_id`; `selectAt` exige un inicio exacto para confirmar. Pruebas: `FirstAvailableSelectorTest`.
+- [x] **T-135** `RedisSlotHoldStore` con *script* Lua atómico (crear, liberar, índice por barbero/día, TTL 180 s). _(RF-09, RN-11, D-04)_
+      → `RedisSlotHoldStore` ejecuta un único `EVAL` que comprueba y escribe la franja, el índice por barbero/día y el
+      *hold* de sesión; `CacheSlotHoldStore` mantiene el mismo contrato cuando Redis no está configurado (pruebas).
+- [x] **T-136** Casos de uso `CreateSlotHold`/`ReleaseSlotHold` y endpoints; la disponibilidad excluye *holds* vivos. Dep. T-135. _(RF-09, ESC-02, ESC-03)_
+      → `CreateSlotHold` revalida disponibilidad, reemplaza el *hold* previo de la sesión y publica TTL de 180 s;
+      `POST /api/v1/public/holds` y `DELETE /api/v1/public/holds/{hold}` (con `session_id`). La disponibilidad excluye
+      *holds* vivos y los vencidos se limpian al consultar. Pruebas: `tests/Feature/Booking/SlotHoldTest.php`.
+- [x] **T-137** OTP: `RedisOtpStore` (*hash*, intentos), interfaz `OtpChannel`, `SmsOtpChannel` (proveedor según ADR-006) y `LogChannel` para local; límites 3/h por teléfono y 10/h por IP. _(RF-10, RN-22, RN-23)_
+      → `RedisOtpStore` guarda solo el hash, intentos y expiración; `OtpHasher` y `TenantRateCounter` aplican 5
+      intentos y los límites 3/h por teléfono y 10/h por IP. `LogOtpChannel` para local y `SmsOtpChannel` (Twilio) para
+      producción. Pruebas: `tests/Feature/Booking/OtpTest.php`.
+- [x] **T-138** Endpoints `otp/request` y `otp/verify`; emisión de token de cliente (*ability* `customer:booking`, dispositivo recordado 30 días). Dep. T-137. _(RF-10, RN-24, ESC-05, ESC-23)_
+      → `POST /api/v1/public/otp/request` (202) y `POST /api/v1/public/otp/verify` (201) emiten un token Sanctum con
+      *ability* `customer:booking` y TTL de 30 días (`SanctumCustomerAccessTokenIssuer`). `debug_code` solo aparece con
+      `booking.otp.debug`.
+- [x] **T-139** `CustomerResolver`: *upsert* por teléfono, registro de consentimiento de datos y de *opt-in* de WhatsApp. _(RF-14, RN-25)_
+      → `CustomerResolver` normaliza el teléfono, crea o actualiza `customers` por tenant, exige consentimiento y
+      registra `whatsapp_opt_in`; expone `CustomerRecord` sin datos sensibles. Pruebas dentro de `OtpTest` y
+      `ZeroLoginBookingTest`.
+- [x] **T-140** `ConfirmAppointment`: transacción con `SELECT … FOR UPDATE` sobre el barbero, revalidación de traslapes y bloqueos, *snapshot* de servicios, consumo del *hold*, `Idempotency-Key`, auditoría y evento `afterCommit`. Dep. T-130, T-136, T-139. _(RF-11, RN-12, RN-13, RN-15, ESC-01)_
+      → `ConfirmAppointment` bloquea al barbero, revalida con `AvailabilityCalculator`, rechaza `SLOT_TAKEN`, crea la
+      cita y sus servicios con *snapshot*, audita `appointment.confirmed`, libera el *hold* y publica el evento después
+      del *commit*. `Idempotency-Key` obligatoria (máx. 64) y repetición idempotente. Pruebas:
+      `tests/Feature/Booking/ZeroLoginBookingTest.php`.
+- [x] **T-141** **Prueba de concurrencia:** 50 confirmaciones simultáneas a una misma franja → exactamente 1 éxito y 49 `409`. Dep. T-140. _(RNF-03, ESC-04, C-05)_
+      → `tests/Integration/Booking/ConcurrentBookingTest.php` ejecuta 50 confirmaciones y 50 *holds* sobre la misma
+      franja con un reloj congelado: 1 éxito y 49 `409` en ambos casos. En SQLite la prueba es secuencial; la
+      validación con procesos reales sobre MySQL/Docker queda pendiente (§5 del informe E-04).
+- [x] **T-142** `AppointmentStateMachine` con transiciones válidas y pruebas de transiciones inválidas. _(RF-15, RN-17, RN-19, ESC-24)_
+      → `AppointmentStatus`, `AppointmentSource`, `CancelledBy` y `AppointmentStateMachine` con transiciones
+      `pending → confirmed/cancelled`, `confirmed → in_chair/cancelled/no_show` e `in_chair → completed`; transición
+      inválida devuelve `INVALID_STATUS_TRANSITION` (409). Pruebas: `AppointmentStateMachineTest`.
+- [x] **T-143** Cancelación y reprogramación por el cliente (token) con ventana de cancelación configurable. Dep. T-142. _(RF-13, RN-16, ESC-18)_
+      → `CancelAppointment` y `RescheduleAppointment` aplican la ventana `cancel_window_minutes`, validan pertenencia
+      al cliente, revalidan la nueva franja y auditan `appointment.cancelled`/`appointment.rescheduled`. Endpoints
+      `GET /public/customer/appointments`, `GET .../{appointment}`, `POST .../cancel` y `POST .../reschedule`. Pruebas:
+      `tests/Feature/Booking/CustomerCancelTest.php`.
+- [x] **T-144** Cancelación por el personal, `MarkNoShow` y sugerencia de `no_show` tras el tiempo de gracia (*job*). Dep. T-142. _(RF-16, RN-20)_
+      → Cancelación por administrador/barbero con `cancelled_by`, `MarkNoShow` tras `grace_minutes` (si no,
+      `NO_SHOW_TOO_EARLY`), endpoint de sugerencias y comando programado `appointments:suggest-no-show` cada 10 min
+      que emite `AppointmentNoShowSuggested` por cita. Pruebas: `StaffCancelNoShowTest`.
+- [x] **T-145** Comando programado `appointments:expire-pending` (citas `pending` > 60 min). _(RN-18)_
+      → `ExpirePendingAppointments` cancela `pending` vencidas con `cancelled_by=system` y
+      `cancel_reason=pending_expired`, audita `appointment.expired` y publica el evento; el comando recorre todos los
+      tenants activos y se programa cada minuto sin solaparse. Pruebas: `tests/Feature/Booking/ExpirePendingTest.php`.
+- [x] **T-146** Auditoría base: `audit_logs` y *listener* transaccional para inicio de sesión, cambios de comisión/precio, cancelaciones y revocaciones. _(RF-38, RN-46, C-14)_
+      → `AuditRecorder`/`DatabaseAuditRecorder` registran login/logout, revocación de dispositivos, cambios de
+      barbero/comisión, servicios/precios, configuración, horarios/bloqueos y todas las transiciones de cita
+      (`confirmed`, `cancelled`, `rescheduled`, `no_show`, `expired`). Cubierto por las suites de E-02, E-03 y E-04.
+
+> **Estado al 2026-12-04:** **E-04 cerrada.** T-130…T-146 completadas con pruebas automatizadas; `composer quality`
+> en verde (Pint, PHPStan 8, `composer audit` sin avisos y Pest **167 pruebas / 882 aserciones**). La prueba de
+> concurrencia 50-way corre de forma secuencial sobre SQLite; la validación con procesos reales sobre MySQL/Docker
+> queda pendiente. Detalle en `docs/status/E-04-report.md`.
 
 ### E-05 Dashboard administrativo
 
-- [ ] **T-150** *Layout* Livewire/Alpine, autenticación web del administrador y navegación responsive. Dep. T-108. _(RF-39, RNF-08)_
-- [ ] **T-151** Vistas de barberos, servicios, horarios y configuración del tenant. Dep. T-111, T-120…T-122. _(RF-04…RF-07)_
-- [ ] **T-152** Agenda por silla (vista diaria) con creación, movimiento y cancelación manual de citas; reutiliza `ConfirmAppointment`. Dep. T-140, T-143. _(RF-17, RF-39)_
-- [ ] **T-153** KPIs del día: citas, ocupación por silla, cancelaciones y no-shows. _(RF-39)_
-- [ ] **T-154** Vista de auditoría filtrable (solo administrador). Dep. T-146. _(RF-38, US-21)_
+- [x] **T-150** *Layout* Livewire/Alpine, autenticación web del administrador y navegación responsive. Dep. T-108. _(RF-39, RNF-08)_
+- [x] **T-151** Vistas de barberos, servicios, horarios y configuración del tenant. Dep. T-111, T-120…T-122. _(RF-04…RF-07)_
+- [x] **T-152** Agenda por silla (vista diaria) con creación, movimiento y cancelación manual de citas; reutiliza `ConfirmAppointment`. Dep. T-140, T-143. _(RF-17, RF-39)_
+- [x] **T-153** KPIs del día: citas, ocupación por silla, cancelaciones y no-shows. _(RF-39)_
+- [x] **T-154** Vista de auditoría filtrable (solo administrador). Dep. T-146. _(RF-38, US-21)_
+
+> **Estado al 2026-12-15:** **E-05 cerrada.** T-150…T-154 completadas con pruebas automatizadas; `composer quality`
+> en verde (Pint, PHPStan 8, `composer audit` sin avisos y Pest **204 pruebas / 1035 aserciones**). Se registra
+> ADR-011 (Livewire 4 + Alpine) y CC-06 en `01-spec.md` §8.10. Detalle en `docs/status/E-05-report.md`.
 
 ### E-06 Página de reserva del cliente (Zero-Login, Blade/Alpine)
 
@@ -281,3 +366,6 @@ protección de rama aplicada (validado en T-100 el 2026-11-17).
 | 1.0 | 2026-11-14 | Versión inicial de la lista de tareas y trazabilidad. |
 | 1.1 | 2026-11-17 | Cierre de E-01: T-007 aprobada (G1/G2); T-160…T-165 re-planificadas a Blade/Alpine por ADR-005; alta de T-100 para validar Docker y CI remoto (traslado de T-010/T-011). |
 | 1.2 | 2026-11-17 | **T-100 completada:** T-010 y T-011 pasan a `[x]` tras validar Docker Compose, migraciones/*seed*, CI remoto verde y protección de `main` en GitHub. |
+| 1.3 | 2026-11-23 | **E-02 cerrada:** T-101…T-111 en `[x]`; suite de aislamiento multi-tenant y gestión de barberos por API. |
+| 1.4 | 2026-12-02 | **E-03 cerrada:** T-120…T-123 en `[x]`; catálogo con caché invalidable, configuración validada, horarios, bloqueos y *seed* demo idempotente. |
+| 1.5 | 2026-12-04 | **E-04 cerrada:** T-130…T-146 en `[x]`; disponibilidad, *holds*, OTP Zero-Login, confirmación con *locking*/idempotencia, cancelación/reprogramación, *no-show*, expiración de pendientes, auditoría y prueba 50-way secuencial. |
