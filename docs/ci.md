@@ -2,6 +2,8 @@
 
 **Estado:** pipeline **ejecutado en verde** en `BloxyBlocks/FadeSpace` (run `44215818457`, 2026-11-17) y protección de
 `main` **aplicada y verificada** por API. Ver `docs/status/E-01-report.md` §10.
+**Actualización (2026-12-27):** el PR #4 ejecutó los 4 jobs en verde y `main` tiene la protección reaplicada con
+los 4 checks obligatorios.
 
 ## 1. Pipeline
 
@@ -103,12 +105,12 @@ El script envía [`infra/github/branch-protection.json`](../infra/github/branch-
 > `scripts/deploy-staging.sh` y el runbook `docs/runbooks/deployment-staging.md` (no se ejecuta en CI ni usa
 > secretos). El nombre del job no cambia, por lo que los checks obligatorios existentes siguen siendo válidos.
 
-> **Actualización (2026-12-27) — pendiente de publicación (D-06, `docs/05-decisiones-y-pendientes.md`):** los
-> cambios de E-06, E-07 y E-08 (incluido `deploy-staging.sh` con la validación OTP/Twilio y el nuevo paquete
-> `fadespace_realtime`) están en el árbol local sin *push*. El pipeline remoto aún no ha ejecutado las pruebas de
-> `booking-web`, el job `infra` actualizado ni la suite de E-08; la protección de `main` sigue con 3 checks
-> obligatorios hasta que, tras el primer *push*/PR en verde, se ejecute `apply-branch-protection.ps1` para añadir
-> el 4.º check. Hasta entonces la única evidencia es la ejecución local descrita en este documento.
+> **Actualización (2026-12-27) — PR #4:** los cambios de E-06, E-07 y E-08 (incluidos el paquete
+> `fadespace_realtime`, `deploy-staging.sh` con la validación OTP/Twilio y `lighthouserc.cjs` con
+> `--no-sandbox --disable-dev-shm-usage` para Chromium en Actions) se publicaron en la rama
+> `feature/f1-e06-e08` (PR #4). El CI remoto ejecutó los 4 jobs en verde —Backend, Reserva web (Playwright E2E +
+> Lighthouse CI), Mobile e Infra— y la protección de `main` se reaplicó con los 4 checks obligatorios mediante
+> `apply-branch-protection.ps1`. Queda pendiente fusionar el PR #4 (D-06).
 
 ### Requisito previo
 
