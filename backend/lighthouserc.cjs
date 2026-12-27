@@ -7,7 +7,8 @@ module.exports = {
             startServerReadyTimeout: 120000,
             numberOfRuns: 3,
             settings: {
-                chromeFlags: '--host-resolver-rules="MAP demo.fadespace.test 127.0.0.1"',
+                chromeFlags:
+                    '--no-sandbox --disable-dev-shm-usage --host-resolver-rules="MAP demo.fadespace.test 127.0.0.1"',
                 throttlingMethod: 'simulate',
                 throttling: {
                     rttMs: 150,
