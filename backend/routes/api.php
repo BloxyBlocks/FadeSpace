@@ -14,6 +14,9 @@ use App\Http\Controllers\Api\V1\Public\AvailabilityController;
 use App\Http\Controllers\Api\V1\Public\CustomerAppointmentController;
 use App\Http\Controllers\Api\V1\Public\HoldController;
 use App\Http\Controllers\Api\V1\Public\OtpController;
+use App\Http\Controllers\Api\V1\Realtime\AvailabilitySnapshotController;
+use App\Http\Controllers\Api\V1\Realtime\BarberAgendaSnapshotController;
+use App\Http\Controllers\Api\V1\Realtime\QueueSnapshotController;
 use App\Http\Controllers\Api\V1\Staff\AuthController;
 use Illuminate\Support\Facades\Route;
 
@@ -55,6 +58,18 @@ Route::prefix('v1')->group(function (): void {
                 Route::post('customer/appointments/{appointment}/reschedule', [CustomerAppointmentController::class, 'reschedule'])
                     ->whereNumber('appointment')
                     ->name('customer.appointments.reschedule');
+            });
+        });
+
+        Route::prefix('realtime/snapshots')->name('api.v1.realtime.snapshots.')->group(function (): void {
+            Route::get('barber/{barber}/agenda', BarberAgendaSnapshotController::class)
+                ->middleware(['auth:sanctum', 'staff.token'])
+                ->whereNumber('barber')
+                ->name('barber-agenda');
+
+            Route::middleware('realtime.principal')->group(function (): void {
+                Route::get('queue', QueueSnapshotController::class)->name('queue');
+                Route::get('availability', AvailabilitySnapshotController::class)->name('availability');
             });
         });
 

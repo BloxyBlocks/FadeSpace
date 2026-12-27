@@ -69,6 +69,14 @@ discriminante.
 
 ## Referencias
 
-- `docs/01-spec.md` §6 (RN-01…RN-03), §7 modelo de datos.
+- `docs/01-spec.md` §6 (RN-01…RN-03), §8 modelo de datos.
 - `docs/02-plan.md` §3 (D-02), §12 riesgos.
 - `docs/00-constitucion.md` C-03, C-12.
+
+## Nota de vigencia (2026-12-27)
+
+- La línea de **Decisores** decía «G2 pendiente de ratificación formal»: G2 fue aprobada por Diego Alejandro
+  Zamora Gallego el 2026-11-17 (acta en `01-spec.md` §12 y §14), por lo que la decisión está ratificada.
+- La suite de aislamiento vigente es `tests/Integration/Tenancy/TenantIsolationTest` (creada en E-02); cubre HTTP,
+  caché, colas y canales de broadcasting. No existe `tests/Feature/Tenancy/IsolationTest`.
+- La referencia al modelo de datos es el §8 de `01-spec.md` (el §7 del plan), no el §7 de la especificación.

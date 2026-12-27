@@ -11,6 +11,9 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 ///   dart run tool/latency_probe.dart \
 ///     --url=ws://127.0.0.1:8080 --key=fadespace-local-key \
 ///     --duration=15 --output=../../spikes/t008/latency.json
+///
+/// Con `--max-p95=200` devuelve código 2 si el p95 medido no cumple el
+/// presupuesto de RNF-01 (útil en el monitor sintético).
 Future<void> main(List<String> args) async {
   final options = _parseArgs(args);
   final url = options['url'] ?? 'ws://127.0.0.1:8080';
@@ -18,6 +21,7 @@ Future<void> main(List<String> args) async {
   final duration = Duration(
     seconds: int.tryParse(options['duration'] ?? '15') ?? 15,
   );
+  final thresholdMs = double.tryParse(options['max-p95'] ?? '');
   final output = options['output'];
 
   final socketUri = Uri.parse('$url/app/$key').replace(
@@ -113,6 +117,11 @@ Future<void> main(List<String> args) async {
           .toList()
         ..sort();
 
+  final p95Ms = _percentile(latencies, 0.95);
+  final withinThreshold = thresholdMs == null
+      ? null
+      : (p95Ms != null && p95Ms < thresholdMs);
+
   final summary = <String, Object?>{
     'transport': 'reverb-pusher-protocol',
     'url': url,
@@ -120,9 +129,11 @@ Future<void> main(List<String> args) async {
     'measurement': 'received_at_utc - emitted_at_utc',
     'samples_received': samples.length,
     'p50_ms': _percentile(latencies, 0.50),
-    'p95_ms': _percentile(latencies, 0.95),
+    'p95_ms': p95Ms,
     'min_ms': latencies.isEmpty ? null : latencies.first,
     'max_ms': latencies.isEmpty ? null : latencies.last,
+    'threshold_ms': ?thresholdMs,
+    'within_threshold': ?withinThreshold,
     'samples': samples,
   };
 
@@ -133,6 +144,13 @@ Future<void> main(List<String> args) async {
     final file = File(output);
     await file.parent.create(recursive: true);
     await file.writeAsString('$encoded\n');
+  }
+
+  if (withinThreshold == false) {
+    stderr.writeln(
+      'p95 $p95Ms ms no cumple el umbral de $thresholdMs ms (RNF-01).',
+    );
+    exitCode = 2;
   }
 }
 

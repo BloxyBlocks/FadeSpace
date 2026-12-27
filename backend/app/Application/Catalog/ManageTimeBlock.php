@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Application\Catalog;
 
+use App\Application\Catalog\Events\ChairBlocked;
+use App\Application\Catalog\Ports\TimeBlockEventPublisher;
 use App\Application\Catalog\Ports\TimeBlockStore;
 use App\Application\Identity\Ports\StaffStore;
 use App\Application\Identity\StaffRecord;
@@ -25,6 +27,7 @@ final readonly class ManageTimeBlock
     public function __construct(
         private StaffStore $staff,
         private TimeBlockStore $blocks,
+        private TimeBlockEventPublisher $events,
         private AuditRecorder $audit,
     ) {
     }
@@ -72,6 +75,8 @@ final readonly class ManageTimeBlock
             after: $block->toArray(),
         );
 
+        $this->events->chairBlocked($tenantId, $barberId, $block, ChairBlocked::ACTION_CREATED);
+
         return $block;
     }
 
@@ -93,6 +98,8 @@ final readonly class ManageTimeBlock
             entityId: $barber->id,
             before: $block->toArray(),
         );
+
+        $this->events->chairBlocked($tenantId, $barberId, $block, ChairBlocked::ACTION_DELETED);
     }
 
     private function requireBarber(int $barberId): StaffRecord

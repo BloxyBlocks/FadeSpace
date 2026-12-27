@@ -3,6 +3,7 @@
     "strict": true,
     "contexts": [
       "Backend (Pint, Larastan, Pest, audit)",
+      "Reserva web (Vite, Playwright E2E, Lighthouse CI)",
       "Mobile (format, analyze, test)",
       "Infra (Compose config)"
     ]

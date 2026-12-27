@@ -10,9 +10,11 @@ use App\Infrastructure\Persistence\Eloquent\Models\Service;
 use App\Infrastructure\Persistence\Eloquent\Models\Tenant;
 use App\Infrastructure\Persistence\Eloquent\Models\User;
 use App\Infrastructure\Tenancy\TenantContext;
+use Illuminate\Broadcasting\BroadcastManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\Support\MutableClock;
+use Tests\Support\RecordingBroadcaster;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -146,4 +148,56 @@ function createCustomerToken(Tenant $tenant, array $attributes = []): array
     $token = $customer->createToken('phpunit', ['customer:booking']);
 
     return [$customer, $token->plainTextToken];
+}
+
+/**
+ * Sustituye el driver de broadcast por uno en memoria que registra entregas
+ * (T-203/T-206). Devuelve el grabador para inspeccionar eventos y canales.
+ */
+function useRecordingBroadcasts(bool $fail = false): RecordingBroadcaster
+{
+    $recorder = new RecordingBroadcaster();
+    $recorder->fail = $fail;
+
+    app()->instance(RecordingBroadcaster::class, $recorder);
+
+    config([
+        'broadcasting.default' => 'recording',
+        'broadcasting.connections.recording' => ['driver' => 'recording'],
+    ]);
+
+    /** @var BroadcastManager $manager */
+    $manager = app(BroadcastManager::class);
+    $manager->extend('recording', function () use ($recorder): RecordingBroadcaster {
+        return $recorder;
+    });
+    $manager->purge('recording');
+    $manager->purge();
+
+    return $recorder;
+}
+
+/**
+ * Configura el broadcaster de Reverb con credenciales falsas y registra los
+ * callbacks de `routes/channels.php` sobre el driver activo (T-204).
+ */
+function configureReverbChannelAuth(): void
+{
+    config([
+        'broadcasting.default' => 'reverb',
+        'broadcasting.connections.reverb.key' => 'test-key',
+        'broadcasting.connections.reverb.secret' => 'test-secret',
+        'broadcasting.connections.reverb.app_id' => 'test-app',
+        'broadcasting.connections.reverb.options.host' => 'localhost',
+        'broadcasting.connections.reverb.options.port' => 8080,
+        'broadcasting.connections.reverb.options.scheme' => 'http',
+        'broadcasting.connections.reverb.options.useTLS' => false,
+    ]);
+
+    /** @var BroadcastManager $manager */
+    $manager = app(BroadcastManager::class);
+    $manager->purge('reverb');
+    $manager->purge();
+
+    require base_path('routes/channels.php');
 }

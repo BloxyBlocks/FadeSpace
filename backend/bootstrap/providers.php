@@ -7,6 +7,7 @@ use App\Infrastructure\Catalog\CatalogServiceProvider;
 use App\Infrastructure\Identity\IdentityServiceProvider;
 use App\Infrastructure\Observability\ObservabilityServiceProvider;
 use App\Infrastructure\Persistence\Eloquent\EloquentServiceProvider;
+use App\Infrastructure\Realtime\RealtimeServiceProvider;
 use App\Infrastructure\Tenancy\TenancyServiceProvider;
 use App\Providers\AppServiceProvider;
 
@@ -18,4 +19,5 @@ return [
     IdentityServiceProvider::class,
     CatalogServiceProvider::class,
     BookingServiceProvider::class,
+    RealtimeServiceProvider::class,
 ];

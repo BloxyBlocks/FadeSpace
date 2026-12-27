@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Booking\BookingPageController;
+use App\Http\Controllers\Booking\MyAppointmentController;
 use App\Http\Controllers\Dashboard\LogoutController;
 use App\Livewire\Admin\Agenda;
 use App\Livewire\Admin\Audit;
@@ -25,6 +27,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['tenant', 'tenant.active'])->group(function (): void {
     Route::get('/', fn () => redirect()->route('dashboard'));
+
+    // Embudo público de reserva (ADR-005): Blade + Alpine + CSS propio.
+    Route::get('/reservar', BookingPageController::class)->name('booking.show');
+    Route::get('/mi-cita', MyAppointmentController::class)->name('booking.appointments');
 
     Route::get('/login', Login::class)->name('login');
 

@@ -1,0 +1,19 @@
+Prueba de manipulación del respaldo (RNF-17 / T-170)
+Fecha: 2026-12-19
+Objetivo: comprobar que restore-mysql.sh rechaza un respaldo cuyo SHA-256 no coincide antes de conectarse a MySQL.
+
+Procedimiento:
+- Se copió el respaldo válido fadespace-fadespace_load-20261219T161802Z.sql.gz a una copia temporal alterada.
+- Se ejecutó restore-mysql.sh contra la copia alterada con BACKUP_MODE=native y base destino fadespace_tamper_target.
+
+Salida relevante:
+[restore-mysql] Verificando SHA-256 de tampered.sql.gz...
+tampered.sql.gz: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+[restore-mysql] ERROR: La verificación SHA-256 falló.
+tamper_restore_exit=1
+
+Resultado:
+- Código de salida: 1.
+- No se creó ni modificó la base destino fadespace_tamper_target (la verificación ocurre antes de cualquier conexión MySQL).
+- Verificación posterior (2026-12-19): SHOW DATABASES LIKE 'fadespace%' devuelve únicamente fadespace_load; no quedan bases fadespace_tamper_target ni fadespace_restore_*.

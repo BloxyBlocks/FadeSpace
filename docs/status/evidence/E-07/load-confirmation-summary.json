@@ -1,0 +1,25 @@
+{
+  "metric": "confirmation",
+  "base_url": "http://127.0.0.1:8010",
+  "fixture_date": "2026-12-26",
+  "tenants": 200,
+  "vus": 20,
+  "iterations": 400,
+  "http_req_failed_rate": 0,
+  "checks_rate": 1,
+  "http_req_duration": {
+    "min": 72.1414,
+    "avg": 225.29991774999996,
+    "med": 213.46744999999999,
+    "p90": 358.21012,
+    "p95": 413.7923199999999,
+    "p99": 475.552415,
+    "max": 500.3443
+  },
+  "thresholds": {
+    "http_req_failed rate<0.01": true,
+    "checks rate>0.99": true,
+    "http_req_duration p(95)<600": true,
+    "http_req_duration p(99)<1200": true
+  }
+}

@@ -1,0 +1,29 @@
+Simulacro de respaldo y restauración de MySQL — E-07 / T-170 / RNF-17
+Fecha de ejecución: 2026-12-19T16:18:02Z (timestamp del respaldo)
+Modo: BACKUP_MODE=native (MySQL 8.4.3 local en 127.0.0.1:3307, base fadespace_load)
+Comando: BACKUP_MODE=native BACKUP_DIR=/c/laragon/tmp/e07-backups ./scripts/verify-backup-restore.sh
+
+Salida:
+[verify-backup-restore] Ejecutando respaldo nuevo...
+[backup-mysql] Respaldando base 'fadespace_load' en modo native...
+[backup-mysql] Aplicando retención de 30 días...
+[backup-mysql] Respaldo listo: fadespace-fadespace_load-20261219T161802Z.sql.gz (104807 bytes).
+[restore-mysql] Verificando SHA-256 de fadespace-fadespace_load-20261219T161802Z.sql.gz...
+fadespace-fadespace_load-20261219T161802Z.sql.gz: OK
+[restore-mysql] Restaurando fadespace-fadespace_load-20261219T161802Z.sql.gz en 'fadespace_restore_20261219161802' (modo native)...
+[restore-mysql] Restauración completada en 'fadespace_restore_20261219161802'.
+backup_mode=native
+source_database=fadespace_load
+restore_database=fadespace_restore_20261219161802
+backup_file=/c/laragon/tmp/e07-backups/fadespace-fadespace_load-20261219T161802Z.sql.gz
+backup_bytes=104807
+backup_sha256=30b5282fc6b9da3897ae11c3beb775f7bde7d1ab5e3f83b96607d73079dbfca8
+tables_verified=18
+rows_verified=3847
+checksum_mismatches=0
+result=OK
+
+Notas:
+- La base temporal fadespace_restore_20261219161802 se eliminó al finalizar (trap EXIT de verify-backup-restore.sh).
+- Verificación posterior (2026-12-19): SHOW DATABASES LIKE 'fadespace%' devuelve únicamente fadespace_load; no quedan bases fadespace_restore_*.
+- La base de staging con Docker/systemd y la copia externa con rclone no se ejecutaron en local (ver docs/status/E-07-report.md §7).

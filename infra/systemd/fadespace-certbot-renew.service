@@ -1,0 +1,11 @@
+[Unit]
+Description=Renew FadeSpace Let's Encrypt certificates
+Documentation=file:///opt/fadespace/docs/runbooks/deployment-staging.md
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/fadespace
+ExecStart=/opt/fadespace/scripts/renew-tls.sh

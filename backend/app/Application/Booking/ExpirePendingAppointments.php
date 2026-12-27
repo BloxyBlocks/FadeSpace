@@ -38,13 +38,14 @@ final readonly class ExpirePendingAppointments
 
         foreach ($this->appointments->listPendingCreatedBefore($cutoff) as $pending) {
             $appointment = $this->transactions->transactional(function () use ($tenantId, $pending, $now): ?AppointmentRecord {
+                // El lock de la silla es la primera lectura de la transacción.
+                $this->appointments->lockBarber($pending->barberId);
+
                 $appointment = $this->appointments->findById($pending->id);
 
                 if ($appointment === null || $appointment->status !== AppointmentStatus::Pending) {
                     return null;
                 }
-
-                $this->appointments->lockBarber($appointment->barberId);
 
                 $this->stateMachine->assertTransition($appointment->status, AppointmentStatus::Cancelled);
 

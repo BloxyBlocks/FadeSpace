@@ -77,3 +77,21 @@ Condiciones del proyecto:
 - `docs/01-spec.md` §6 (RN-22…RN-25), RF-10, OQ-03.
 - `docs/02-plan.md` §5 (servicios externos), §11 riesgos, §10 ADR-006.
 - `docs/00-constitucion.md` C-11, C-12.
+
+## Nota de vigencia (2026-12-27)
+
+- **OQ-03 resuelta** en G1/G2 (2026-11-17): SMS transaccional con Twilio en F1 detrás de `OtpChannel` y WhatsApp
+  Cloud API en F3 (`01-spec.md` §12).
+- **Implementación:** `OtpChannel` se enlaza en `BookingServiceProvider`; con `BOOKING_OTP_CHANNEL=sms` usa
+  `SmsOtpChannel` (Twilio, timeout de 5 s) y en cualquier otro caso `LogOtpChannel` (local/test). Las variables
+  `BOOKING_OTP_*` y `TWILIO_ACCOUNT_SID`/`TWILIO_AUTH_TOKEN`/`TWILIO_FROM` están en `config/booking.php`,
+  `backend/.env.example` e `infra/env/staging.env.example`. `scripts/deploy-staging.sh` exige credenciales reales
+  cuando el canal es `sms`. El envío real en *staging*, el *sender* colombiano y los costos siguen pendientes de
+  **D-04** y **P-15** en `docs/05-decisiones-y-pendientes.md`.
+- **Referencias corregidas:** el *webhook* de estado con firma `X-Twilio-Signature`, *replay protection* y
+  `notification_logs` pertenecen a **T-313** (F3), no a T-137/T-138; no existe
+  `tests/Integration/Messaging/TwilioSignatureTest.php` ni `FakeOtpChannel`. La suite vigente es
+  `tests/Feature/Booking/OtpTest.php` con `LogOtpChannel` y `BOOKING_OTP_DEBUG=true`. Las tareas de WhatsApp en F3
+  son **T-310** y **T-311** (no T-230…T-232) y su verificación/plantillas dependen de **D-11**.
+- El mensaje de ejemplo y el TTL de 5 min concuerdan con `BOOKING_OTP_TTL=300` (5 intentos, 3 envíos/hora por
+  teléfono y 10/hora por IP por defecto).

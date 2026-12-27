@@ -39,10 +39,12 @@ final readonly class CancelAppointment
             throw new DomainException('TENANT_NOT_FOUND', 'La barbería no existe.', 404);
         }
 
-        $appointment = $this->transactions->transactional(function () use ($input, $tenant): AppointmentRecord {
-            $appointment = $this->requireAppointment($input);
+        $current = $this->requireAppointment($input);
 
-            $this->appointments->lockBarber($appointment->barberId);
+        $appointment = $this->transactions->transactional(function () use ($input, $tenant, $current): AppointmentRecord {
+            // Bloquear la silla antes de cualquier lectura consistente evita el
+            // snapshot obsoleto de InnoDB REPEATABLE READ (ver ConfirmAppointment).
+            $this->appointments->lockBarber($current->barberId);
 
             $appointment = $this->requireAppointment($input);
             $this->stateMachine->assertTransition($appointment->status, AppointmentStatus::Cancelled);

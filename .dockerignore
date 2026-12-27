@@ -12,5 +12,11 @@ backend/bootstrap/cache/*
 backend/database/*.sqlite
 backend/.env
 backend/.phpunit.cache
+backend/tests/Load/load-fixture.json
+backend/test-results
+backend/.lighthouseci
+infra/env/*.env
+infra/certs
+backups
 *.md
 !backend/README.md

@@ -1,3 +1,3 @@
-## 0.0.1
+## 0.1.0
 
-* TODO: Describe initial release.
+* Versión inicial: `Money` exacto en unidades mínimas, `Result`/`Ok`/`Err` y jerarquía `AppFailure`.

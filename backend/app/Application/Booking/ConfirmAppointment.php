@@ -65,13 +65,17 @@ final readonly class ConfirmAppointment
             $localDate,
             $hold,
         ): AppointmentRecord {
+            // El lock de la silla debe ser la primera lectura de la transacción:
+            // si se hace un SELECT normal antes, InnoDB REPEATABLE READ fija el
+            // snapshot y la revalidación posterior no ve las citas confirmadas
+            // por transacciones que esperaban el mismo lock (carrera ESC-04).
+            $this->appointments->lockBarber($input->barberId);
+
             $existing = $this->appointments->findByIdempotencyKey($key);
 
             if ($existing !== null) {
                 return $existing;
             }
-
-            $this->appointments->lockBarber($input->barberId);
 
             $range = $this->slots->forBarber(
                 $input->tenantId,

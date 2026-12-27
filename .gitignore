@@ -37,6 +37,15 @@
 /mobile/coverage/
 /spikes/**/lighthouse-*.html
 
+# E-07: fixture de carga (contiene tokens), respaldos y secretos de entorno
+/backend/tests/Load/load-fixture.json
+/backups/
+/infra/env/*.env
+!/infra/env/*.example
+/infra/certs/
+*.sql.gz
+*.sql.gz.sha256
+
 # Entorno y sistema
 .env
 .env.local

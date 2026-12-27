@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsureDashboardAdmin;
 use App\Http\Middleware\EnsureStaffToken;
 use App\Http\Middleware\EnsureTenantActive;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\ResolveRealtimePrincipal;
 use App\Infrastructure\Tenancy\ResolveTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -27,7 +28,14 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
+        channels: null,
         health: '/up',
+    )
+    // El canal privado se autentica con sesión/token Sanctum o display token
+    // (T-204); el tenant se resuelve por Host antes de validar el principal.
+    ->withBroadcasting(
+        __DIR__.'/../routes/channels.php',
+        ['middleware' => ['web', 'tenant', 'tenant.active', 'realtime.principal']],
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(AssignRequestContext::class);
@@ -39,6 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'customer.token' => EnsureCustomerToken::class,
             'dashboard.admin' => EnsureDashboardAdmin::class,
             'idempotency' => RequireIdempotencyKey::class,
+            'realtime.principal' => ResolveRealtimePrincipal::class,
         ]);
 
         // El tenant debe resolverse (y validarse) antes de autenticar: Sanctum

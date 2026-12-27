@@ -33,7 +33,7 @@ final readonly class EloquentAppointmentStore implements AppointmentStore
     public function findByIdempotencyKey(string $key): ?AppointmentRecord
     {
         $appointment = Appointment::query()
-            ->with('services')
+            ->with(['services', 'customer', 'barber'])
             ->where('idempotency_key', $key)
             ->first();
 
@@ -47,7 +47,7 @@ final readonly class EloquentAppointmentStore implements AppointmentStore
 
     public function findById(int $id): ?AppointmentRecord
     {
-        $appointment = Appointment::query()->with('services')->find($id);
+        $appointment = Appointment::query()->with(['services', 'customer', 'barber'])->find($id);
 
         return $appointment instanceof Appointment ? $this->toRecord($appointment) : null;
     }
@@ -55,7 +55,7 @@ final readonly class EloquentAppointmentStore implements AppointmentStore
     public function findForCustomer(int $customerId, int $id): ?AppointmentRecord
     {
         $appointment = Appointment::query()
-            ->with('services')
+            ->with(['services', 'customer', 'barber'])
             ->where('customer_id', $customerId)
             ->find($id);
 
@@ -65,7 +65,7 @@ final readonly class EloquentAppointmentStore implements AppointmentStore
     public function listForCustomer(int $customerId): array
     {
         $appointments = Appointment::query()
-            ->with('services')
+            ->with(['services', 'customer', 'barber'])
             ->where('customer_id', $customerId)
             ->orderByDesc('scheduled_start')
             ->get();
@@ -112,7 +112,7 @@ final readonly class EloquentAppointmentStore implements AppointmentStore
     public function listConfirmedStartedBefore(DateTimeImmutable $threshold): array
     {
         $appointments = Appointment::query()
-            ->with('services')
+            ->with(['services', 'customer', 'barber'])
             ->where('status', AppointmentStatus::Confirmed->value)
             ->where('scheduled_start', '<=', $this->toDatabase($threshold))
             ->orderBy('scheduled_start')
@@ -167,7 +167,7 @@ final readonly class EloquentAppointmentStore implements AppointmentStore
             $this->createService($appointment, $service);
         }
 
-        return $this->toRecord($appointment->refresh()->load('services'));
+        return $this->toRecord($appointment->refresh()->load(['services', 'customer', 'barber']));
     }
 
     public function updateStatus(
@@ -190,7 +190,7 @@ final readonly class EloquentAppointmentStore implements AppointmentStore
             'cancel_reason' => $cancelReason,
         ])->save();
 
-        return $this->toRecord($appointment->refresh()->load('services'));
+        return $this->toRecord($appointment->refresh()->load(['services', 'customer', 'barber']));
     }
 
     public function reschedule(
@@ -211,13 +211,13 @@ final readonly class EloquentAppointmentStore implements AppointmentStore
             'scheduled_end' => $this->toDatabase($end),
         ])->save();
 
-        return $this->toRecord($appointment->refresh()->load('services'));
+        return $this->toRecord($appointment->refresh()->load(['services', 'customer', 'barber']));
     }
 
     public function listPendingCreatedBefore(DateTimeImmutable $cutoff): array
     {
         $appointments = Appointment::query()
-            ->with('services')
+            ->with(['services', 'customer', 'barber'])
             ->where('status', AppointmentStatus::Pending->value)
             ->where('created_at', '<', $this->toDatabase($cutoff))
             ->orderBy('id')
@@ -284,6 +284,7 @@ final readonly class EloquentAppointmentStore implements AppointmentStore
             customerName: $this->relatedName($appointment, 'customer'),
             customerPhone: $this->relatedPhone($appointment),
             barberName: $this->relatedName($appointment, 'barber'),
+            queuePosition: $appointment->queue_position === null ? null : (int) $appointment->queue_position,
         );
     }
 

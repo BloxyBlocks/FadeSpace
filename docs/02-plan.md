@@ -1,7 +1,7 @@
 # Plan de arquitectura e implementación — FadeSpace
 
-**Versión:** 1.1  
-**Estado:** Aprobado en G2 el 2026-11-17 · enmienda de ADR-005 aplicada  
+**Versión:** 1.2  
+**Estado:** Aprobado en G2 el 2026-11-17 · enmienda de ADR-005 aplicada · actualización editorial de consistencia (§7 y §10) al 2026-12-27; pendientes en [`05-decisiones-y-pendientes.md`](05-decisiones-y-pendientes.md)  
 **Autor:** Diego Alejandro Zamora Gallego  
 **Depende de:** `01-spec.md`
 
@@ -315,6 +315,10 @@ GET|POST /admin/subscription
 GET    /display/queue                         → snapshot inicial
 ```
 
+> **Nota (2026-12-27):** el *snapshot* inicial de la Pantalla de TV se implementó en E-08 como
+> `GET /api/v1/realtime/snapshots/queue` con *display token* (`realtime.principal`) y datos minimizados; sustituye
+> a `GET /display/queue` (contrato en `01-spec.md` §8.13).
+
 ### Tiempo real (Reverb)
 
 Autorización en `routes/channels.php`: `tenant.{tenantId}.admin`, `tenant.{tenantId}.barber.{barberId}`, `tenant.{tenantId}.queue`, `tenant.{tenantId}.availability.{barberId}`. Eventos definidos en `01-spec.md` §8.7.
@@ -380,8 +384,10 @@ Cobertura objetivo: ≥ 80 % en `app/Domain` y `app/Application`; ≥ 70 % en `d
 | ADR-005 | Página liviana Blade/Alpine para el embudo público; Flutter Web fuera del producto (solo app del barbero) | F0 (*spike* T-009) — aceptado 2026-11-14, aplicado 2026-11-17, enmendado 2026-11-23 (CC-03) |
 | ADR-006 | Proveedor de SMS/WhatsApp para OTP en F1 | F0 |
 | ADR-007 | Estado y navegación en Flutter (Riverpod, go_router) | F0 |
-| ADR-008 | Pasarela de pagos para suscripciones | Antes de F3 |
-| ADR-009 | Estrategia de despliegue y hosting | F1 |
+| ADR-008 | Pasarela de pagos para suscripciones | Antes de F3 — pendiente de decisión (D-08) |
+| ADR-009 | Estrategia de despliegue y hosting | F1 — escrito 2026-12-19, aceptado sujeto a ratificación en G3 |
+| ADR-010 | Línea base de toolchain: PHP 8.4, Laravel 13, Pest 5, Larastan 3, Flutter 3.50, Melos 8 | F0 — aceptado |
+| ADR-011 | Dashboard administrativo con Livewire 4 + Alpine sobre la sesión web y los casos de uso existentes | F1 (E-05) — escrito 2026-12-15, aceptado sujeto a ratificación en G3 |
 
 ---
 
@@ -437,3 +443,8 @@ La matriz completa vive en `04-traceability.md`. Cada requisito debe tener módu
 | CC-01 | 2026-11-17 | Aprobación del plan en G2 (arquitectura, fases, riesgos y ADR iniciales). | G2 |
 | CC-02 | 2026-11-17 | Enmienda de ADR-005: el embudo público pasa a Blade/Alpine (§1, §4, §7, §9, §10, §11 y §12); se re-planifican T-160…T-165 y se crea T-100 para validar Docker y CI. | G2 |
 | CC-03 | 2026-11-23 | El cliente no usa Flutter: se elimina `apps/client_pwa` de §4 y el workspace Flutter queda solo con la app del barbero; se actualiza ADR-005. | E-02 |
+
+> **Actualización editorial 2026-12-27 (sin cambio de alcance):** §7 aclara que el *snapshot* de TV implementado en
+> E-08 es `GET /api/v1/realtime/snapshots/queue`; §10 incorpora ADR-010/ADR-011 y el estado de ADR-008/ADR-009. Los
+> cambios de contrato se registran en `01-spec.md` §14 (CC-04…CC-09) y las decisiones abiertas en
+> `05-decisiones-y-pendientes.md`.

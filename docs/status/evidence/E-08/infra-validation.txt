@@ -1,0 +1,45 @@
+# Validación local de infraestructura — E-08 (2026-12-25)
+
+Entorno: Windows, Docker CLI/Compose plugin disponibles **sin daemon Docker**; PHP 8.4.12 NTS;
+Node.js v24.21.0; Nginx 1.30.6 (Laragon); Redis 5.0.14.1; Laravel Reverb 1.15.0.
+
+## Compose y scripts
+
+```text
+docker compose config --quiet
+  → exit 0
+
+Copy-Item infra/env/staging.env.example infra/env/staging.env  (temporal, eliminado al terminar)
+docker compose --env-file infra/env/staging.env -f compose.staging.yaml config --quiet
+  → exit 0
+  (el servicio `reverb` aparece definido y `nginx` depende de `app` y `reverb` en estado healthy)
+
+bash -n scripts/deploy-staging.sh scripts/renew-tls.sh scripts/backup-mysql.sh \
+  scripts/restore-mysql.sh scripts/verify-backup-restore.sh
+  → exit 0
+
+node --check backend/tests/Load/ws-latency.mjs      → exit 0
+node --check backend/tests/Load/ws-latency.js       → exit 0
+```
+
+## Plantillas Nginx (`nginx -t`)
+
+```text
+# Wrapper http { include ... } con prefijo temporal y certificado autofirmado local
+infra/docker/nginx/default.conf (local, con location /app/ → reverb:8080)
+  → nginx: configuration file ... test is successful
+
+infra/docker/nginx/templates/staging.conf.template renderizada (STAGING_DOMAIN=staging.fadespace.test,
+certificado autofirmado temporal y location /app/ → reverb:8080)
+  → nginx: configuration file ... test is successful
+```
+
+## Límites de la máquina
+
+- No se ejecutaron `docker build`, `docker compose up` ni `deploy-staging.sh` reales: el daemon Docker
+  no está disponible en esta máquina. Las imágenes (incluida la nueva extensión `ext-ev` de
+  `infra/docker/php/Dockerfile`) no se compilaron aquí.
+- `k6` no está instalado: la prueba de carga T-207 se ejecutó con el harness Node.js equivalente
+  (`backend/tests/Load/ws-latency.mjs`); `ws-latency.js` solo pasó validación de sintaxis.
+- En Windows, PHP NTS usa `stream_select()` y cada proceso Reverb acepta ~253 conexiones; la corrida
+  local de 1.000 conexiones usó 5 nodos Reverb con escalado por Redis (ver `ws-latency-1000.json`).

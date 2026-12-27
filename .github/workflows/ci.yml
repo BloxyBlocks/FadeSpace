@@ -60,6 +60,69 @@ jobs:
       - name: Tests (Pest)
         run: composer test
 
+  booking-web:
+    name: Reserva web (Vite, Playwright E2E, Lighthouse CI)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, curl, fileinfo, gd, intl, mbstring, openssl, pdo_mysql, pdo_sqlite, sodium, sqlite3, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-
+
+      - name: Install dependencies
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+
+      - name: Build assets
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E Playwright
+        run: npm run test:e2e
+
+      - name: Lighthouse CI (≤ 250 KB / TTI ≤ 3 s)
+        run: CHROME_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())") npm run lighthouse
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: backend/playwright-report
+          retention-days: 7
+
   mobile:
     name: Mobile (format, analyze, test)
     runs-on: ubuntu-latest
@@ -99,3 +162,12 @@ jobs:
 
       - name: Validate Docker Compose
         run: docker compose config --quiet
+
+      - name: Validate staging Docker Compose
+        run: |
+          cp infra/env/staging.env.example infra/env/staging.env
+          docker compose --env-file infra/env/staging.env -f compose.staging.yaml config --quiet
+          rm -f infra/env/staging.env
+
+      - name: Check shell scripts
+        run: bash -n scripts/*.sh

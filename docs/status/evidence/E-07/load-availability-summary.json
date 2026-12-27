@@ -1,0 +1,26 @@
+{
+  "metric": "availability",
+  "base_url": "http://127.0.0.1:8010",
+  "fixture_date": "2026-12-26",
+  "tenants": 200,
+  "rate_per_second": 50,
+  "duration": "20s",
+  "iterations": 1000,
+  "http_req_failed_rate": 0.001,
+  "checks_rate": 0.999,
+  "http_req_duration": {
+    "min": 34.4023,
+    "avg": 56.47818080000001,
+    "med": 54.796499999999995,
+    "p90": 76.59851,
+    "p95": 84.93316999999999,
+    "p99": 103.94567599999999,
+    "max": 125.7249
+  },
+  "thresholds": {
+    "http_req_failed rate<0.01": true,
+    "checks rate>0.99": true,
+    "http_req_duration p(95)<300": true,
+    "http_req_duration p(99)<600": true
+  }
+}

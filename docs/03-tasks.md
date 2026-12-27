@@ -1,7 +1,7 @@
 # Tareas — FadeSpace
 
-**Versión:** 1.5  
-**Estado:** F0 cerrada en G2 (2026-11-17) · infraestructura validada en entorno real (T-100) · **E-02 cerrada (2026-11-23)** · **E-03 cerrada (2026-12-02)** · **E-04 cerrada (2026-12-04)** · F1 en curso  
+**Versión:** 1.8  
+**Estado:** F0 cerrada en G2 (2026-11-17) · infraestructura validada en entorno real (T-100) · **E-02 cerrada (2026-11-23)** · **E-03 cerrada (2026-12-02)** · **E-04 cerrada (2026-12-04)** · **E-05 cerrada (2026-12-15)** · **E-06 cerrada con T-164 parcial (2026-12-17)** · **E-07 con T-171 completada y T-170/T-172 parciales (2026-12-19)** · **E-08 implementada en local (2026-12-25)** · **registro de decisiones/pendientes (2026-12-27)** · F1 en curso  
 **Autor:** Diego Alejandro Zamora Gallego  
 **Depende de:** `02-plan.md`
 
@@ -13,6 +13,9 @@ Cada tarea indica entre paréntesis los requisitos que cubre. El primer dígito 
 - Una tarea no se marca `[x]` hasta cumplir la Definición de Hecho de `00-constitucion.md` §10.
 - Al completar una tarea se actualiza su fila en `04-traceability.md`.
 - Una tarea nueva requiere control de cambios (constitución §14).
+- Las **decisiones humanas abiertas (D-NN)** y los **pendientes técnicos (P-NN)** que condicionan tareas se
+  centralizan en [`05-decisiones-y-pendientes.md`](05-decisiones-y-pendientes.md); las notas de cada tarea
+  parcial los referencian.
 
 ---
 
@@ -31,7 +34,7 @@ Cada tarea indica entre paréntesis los requisitos que cubre. El primer dígito 
 - [x] **T-007** **Aprobación G1 y G2:** revisión humana de constitución, spec y plan; resolver o aceptar las preguntas abiertas OQ-01…OQ-07. _(C-16)_
       → **Aprobada el 2026-11-17** por el autor: G1 y G2 firmadas; OQ-01…OQ-05 y OQ-07 aceptadas y OQ-06 resuelta con ADR-005 (`01-spec.md` §12, acta en §14).
 - [~] **T-008** *Spike* de tiempo real: Reverb + cliente Flutter (móvil y web); medir latencia commit → cliente con `emitted_at`; registrar **ADR-004**. _(RNF-01, C-09)_
-      → Medido en local: 40/40 eventos, p50 **17,808 ms**, p95 **18,820 ms** (`spikes/t008/`), ADR-004 escrito y cliente en `fadespace_realtime`. **Pendiente:** validación en dispositivo real y bajo carga (T-206/T-207).
+      → Medido en local: 40/40 eventos, p50 **17,808 ms**, p95 **18,820 ms** (`spikes/t008/`), ADR-004 escrito y cliente en `fadespace_realtime`. **Pendiente:** validación en dispositivo real y en *staging* público (D-02; P-06 en `05-decisiones-y-pendientes.md`). T-206/T-207 ya midieron en local (p95 19,293 ms y 42 ms).
 - [x] **T-009** *Spike* de peso y TTI de Flutter Web en 3G; decidir **ADR-005** (Flutter Web vs. página de reserva liviana). _(RNF-06, OQ-06)_
       → Medido: primera carga real **2,32 MB** (> 2 MB de RNF-06), FCP 4,67 s, sin LCP/TTI medibles; variante wasm 1,90 MB como mejor caso (`spikes/t009/`). **ADR-005 ratificado el 2026-11-14 y aplicado el 2026-11-17**: página Blade/Alpine para el embudo público; el presupuesto definitivo (≤ 250 KB, TTI ≤ 3 s) se verifica en T-164 (F1).
 - [x] **T-010** Docker Compose local: PHP-FPM, Nginx, MySQL 8, Redis 7, Mailpit, Reverb. Dep. T-005. _(RNF-18)_
@@ -158,7 +161,9 @@ protección de rama aplicada (validado en T-100 el 2026-11-17).
 - [x] **T-137** OTP: `RedisOtpStore` (*hash*, intentos), interfaz `OtpChannel`, `SmsOtpChannel` (proveedor según ADR-006) y `LogChannel` para local; límites 3/h por teléfono y 10/h por IP. _(RF-10, RN-22, RN-23)_
       → `RedisOtpStore` guarda solo el hash, intentos y expiración; `OtpHasher` y `TenantRateCounter` aplican 5
       intentos y los límites 3/h por teléfono y 10/h por IP. `LogOtpChannel` para local y `SmsOtpChannel` (Twilio) para
-      producción. Pruebas: `tests/Feature/Booking/OtpTest.php`.
+      producción. Pruebas: `tests/Feature/Booking/OtpTest.php`. El envío real de SMS en *staging* requiere cuenta
+      Twilio y presupuesto (D-04, P-15); `scripts/deploy-staging.sh` exige credenciales reales si
+      `BOOKING_OTP_CHANNEL=sms`.
 - [x] **T-138** Endpoints `otp/request` y `otp/verify`; emisión de token de cliente (*ability* `customer:booking`, dispositivo recordado 30 días). Dep. T-137. _(RF-10, RN-24, ESC-05, ESC-23)_
       → `POST /api/v1/public/otp/request` (202) y `POST /api/v1/public/otp/verify` (201) emiten un token Sanctum con
       *ability* `customer:booking` y TTL de 30 días (`SanctumCustomerAccessTokenIssuer`). `debug_code` solo aparece con
@@ -174,8 +179,9 @@ protección de rama aplicada (validado en T-100 el 2026-11-17).
       `tests/Feature/Booking/ZeroLoginBookingTest.php`.
 - [x] **T-141** **Prueba de concurrencia:** 50 confirmaciones simultáneas a una misma franja → exactamente 1 éxito y 49 `409`. Dep. T-140. _(RNF-03, ESC-04, C-05)_
       → `tests/Integration/Booking/ConcurrentBookingTest.php` ejecuta 50 confirmaciones y 50 *holds* sobre la misma
-      franja con un reloj congelado: 1 éxito y 49 `409` en ambos casos. En SQLite la prueba es secuencial; la
-      validación con procesos reales sobre MySQL/Docker queda pendiente (§5 del informe E-04).
+      franja con un reloj congelado: 1 éxito y 49 `409` en ambos casos. En SQLite la prueba es secuencial.
+      **Validado en E-07 (2026-12-19)** con procesos reales sobre MySQL 8.4.3 y Redis: 1 × 201, 49 × 409 y 1 cita
+      (`docs/status/evidence/E-07/concurrency-race.json`); falta repetir la evidencia en *staging* público (T-170).
 - [x] **T-142** `AppointmentStateMachine` con transiciones válidas y pruebas de transiciones inválidas. _(RF-15, RN-17, RN-19, ESC-24)_
       → `AppointmentStatus`, `AppointmentSource`, `CancelledBy` y `AppointmentStateMachine` con transiciones
       `pending → confirmed/cancelled`, `confirmed → in_chair/cancelled/no_show` e `in_chair → completed`; transición
@@ -220,20 +226,51 @@ protección de rama aplicada (validado en T-100 el 2026-11-17).
 > Re-planificada el 2026-11-17 por ADR-005 (CC-02) y confirmada el 2026-11-23 (CC-03). El embudo público se sirve
 > con Blade + Alpine; el cliente no usa Flutter y `apps/client_pwa` se eliminó.
 
-- [ ] **T-160** Vistas Blade/Alpine de la página de reserva: layout y tema (tokens CSS desde `fadespace_ui`), resolución del tenant por dominio, cliente de API con `Idempotency-Key` y manejo de errores de dominio. Dep. T-012, T-009. _(RF-10, C-10, RNF-06)_
-- [ ] **T-161** Flujo de reserva server-rendered: servicio(s) → barbero / "Primer disponible" → fecha y franja → *hold* con cuenta regresiva visible (Alpine). Dep. T-133, T-136. _(RF-08, RF-09, RF-12)_
-- [ ] **T-162** Pantalla de datos (nombre, teléfono, consentimiento), verificación OTP y confirmación de cita; manejo de `SLOT_TAKEN` y `HOLD_EXPIRED` conservando los datos. Dep. T-138, T-140. _(RF-10, RF-11)_
-- [ ] **T-163** "Mi cita": ver, cancelar y reprogramar; dispositivo recordado (omite OTP). Dep. T-143. _(RF-13, US-04)_
-- [ ] **T-164** Presupuesto de carga de la página de reserva: ≤ **250 KB** en la primera carga y **TTI ≤ 3 s** en 3G rápida (sustituye los 2 MB/6 s de Flutter Web), automatizado en CI con Lighthouse y verificado en WebPageTest con dispositivo real. _(RNF-06)_
-- [ ] **T-165** E2E con Playwright sobre la página Blade/Alpine: reserva completa de cliente recurrente en ≤ 15 s. _(RNF-06, ESC-01)_
+- [x] **T-160** Vistas Blade/Alpine de la página de reserva: layout y tema (tokens CSS desde `fadespace_ui`), resolución del tenant por dominio, cliente de API con `Idempotency-Key` y manejo de errores de dominio. Dep. T-012, T-009. _(RF-10, C-10, RNF-06)_
+- [x] **T-161** Flujo de reserva server-rendered: servicio(s) → barbero / "Primer disponible" → fecha y franja → *hold* con cuenta regresiva visible (Alpine). Dep. T-133, T-136. _(RF-08, RF-09, RF-12)_
+- [x] **T-162** Pantalla de datos (nombre, teléfono, consentimiento), verificación OTP y confirmación de cita; manejo de `SLOT_TAKEN` y `HOLD_EXPIRED` conservando los datos. Dep. T-138, T-140. _(RF-10, RF-11)_
+- [x] **T-163** "Mi cita": ver, cancelar y reprogramar; dispositivo recordado (omite OTP). Dep. T-143. _(RF-13, US-04)_
+- [~] **T-164** Presupuesto de carga de la página de reserva: ≤ **250 KB** en la primera carga y **TTI ≤ 3 s** en 3G rápida (sustituye los 2 MB/6 s de Flutter Web), automatizado en CI con Lighthouse y verificado en WebPageTest con dispositivo real. _(RNF-06)_
+      → **Automatizado en local con Lighthouse CI** (3 corridas: 113.281 B y TTI 1,42–1,57 s en 3G simulada) y job `booking-web` en CI. **Pendiente:** verificación en WebPageTest con dispositivo real o dispensa formal (D-05, P-05; requiere servicio/credenciales externas; T-164 queda `[~]`).
+- [x] **T-165** E2E con Playwright sobre la página Blade/Alpine: reserva completa de cliente recurrente en ≤ 15 s. _(RNF-06, ESC-01)_
+      → 3 pruebas E2E en Chromium móvil 360×800; reserva recurrente medida en **2.079 ms** (≤ 15.000 ms).
+
+> **Estado al 2026-12-17:** **E-06 cerrada con T-164 parcial.** T-160…T-163 y T-165 completadas con pruebas automatizadas;
+> `composer quality` en verde (Pint, PHPStan 8, `composer audit` sin avisos y Pest **211 pruebas / 1130 aserciones**).
+> La página Blade/Alpine (`/reservar` y `/mi-cita`) cumple el presupuesto en Lighthouse CI local (113.281 B, TTI ≤ 1,57 s)
+> y el flujo E2E completo; queda pendiente la verificación en WebPageTest con dispositivo real para cerrar T-164.
+> Detalle en `docs/status/E-06-report.md`.
 
 ### E-07 Release F1
 
-- [ ] **T-170** ADR-009 y despliegue a *staging*; respaldos diarios de MySQL con restauración probada; TLS. _(RNF-05, RNF-17)_
-- [ ] **T-171** Pruebas de carga F1 (disponibilidad p95 < 300 ms; confirmación p95 < 600 ms). _(RNF-02)_
-- [ ] **T-172** Verificación Gherkin F1 (ESC-01…07, 18, 22, 23, 24) y **release gate G3 (F1)**. _(C-16)_
+- [~] **T-170** ADR-009 y despliegue a *staging*; respaldos diarios de MySQL con restauración probada; TLS. _(RNF-05, RNF-17)_
+      → **ADR-009 escrito y aplicado en el repositorio; validado en local:** `compose.yaml` y `compose.staging.yaml`
+      (`docker compose config --quiet`), sintaxis de scripts y plantilla Nginx, simulacro `verify-backup-restore.sh`
+      en modo `native` (18 tablas, 3.847 filas, 0 discrepancias; rechazo de respaldo alterado por SHA-256), runbooks,
+      *timers* systemd y plantilla de entorno. **Pendiente:** construir y levantar el stack en un VPS real (el daemon
+      Docker no estaba disponible en la máquina local), desplegar *staging* con DNS/TLS Let's Encrypt, programar
+      respaldo/retención/copia externa y validar el monitoreo; por eso T-170 queda `[~]`. Requiere decisiones
+      D-02 (VPS/DNS/TLS), D-03 (copia externa/monitoreo) y D-04 (Twilio/OTP real); detalle en P-04 y
+      `05-decisiones-y-pendientes.md`.
+- [x] **T-171** Pruebas de carga F1 (disponibilidad p95 < 300 ms; confirmación p95 < 600 ms). _(RNF-02)_
+      → **k6 v2.4.0 contra MySQL 8.4.3 y Redis reales en local:** disponibilidad 1.000 iteraciones a 50 req/s,
+      p95 **84,93 ms** (p99 103,95 ms; errores 0,1 %); confirmación 20 VUs / 400 iteraciones, p95 **413,79 ms**
+      (p99 475,55 ms; 0 errores). Carrera 50-way (`booking-race.php`): **1 × 201, 49 × 409, 1 cita en BD**.
+      Corregidos la serialización Redis de `TenantRecord` y el orden *lock* → lectura en `ConfirmAppointment`.
+      Evidencia en `docs/status/evidence/E-07/` y `docs/status/E-07-report.md`.
+- [~] **T-172** Verificación Gherkin F1 (ESC-01…07, 18, 22, 23, 24) y **release gate G3 (F1)**. _(C-16)_
+      → **Verificación Gherkin F1 completa:** ESC-01…07, 18, 22, 23 y 24 tienen prueba Pest, E2E Playwright o
+      evidencia de carga/concurrencia (incluida la carrera ESC-04 sobre MySQL real). **Pendiente:** la puerta G3
+      exige revisión y aprobación humana explícita (C-16; D-01) y la ratificación de ADR-009/ADR-011; no se declara
+      aprobada.
 
-**Criterio de salida F1:** un tenant de prueba reserva de punta a punta sin overbooking; la suite de aislamiento y la de concurrencia en verde.
+> **Estado al 2026-12-19:** **E-07 con T-171 completada y T-170/T-172 parciales.** ADR-009, artefactos de despliegue,
+> TLS, respaldo/restauración y runbooks creados y validados en local; pruebas de carga y carrera 50-way en verde
+> sobre MySQL 8.4.3/Redis reales. `composer quality` en verde (Pint, PHPStan 8, `composer audit --locked` sin avisos
+> y Pest **211 pruebas / 1130 aserciones**). Quedan pendientes el despliegue público en un VPS de *staging* con
+> TLS/respaldo programado y la aprobación humana de G3. Detalle en `docs/status/E-07-report.md`.
+
+**Criterio de salida F1:** un tenant de prueba reserva de punta a punta sin overbooking; la suite de aislamiento y la de concurrencia en verde. _(Cubierto en local con MySQL/Redis reales; despliegue público en staging y G3 pendientes.)_
 
 ---
 
@@ -241,14 +278,65 @@ protección de rama aplicada (validado en T-100 el 2026-11-17).
 
 ### E-08 Tiempo real (Laravel Reverb)
 
-- [ ] **T-201** Instalar y configurar Reverb (aplicaciones, escalado horizontal con Redis) y Supervisor. Dep. T-008. _(RF-27, RNF-18)_
-- [ ] **T-202** Autorización de canales tenant-scoped: `tenant.{id}.admin`, `tenant.{id}.barber.{id}`, `tenant.{id}.queue`, `tenant.{id}.availability.{id}`. _(RF-27, C-03)_
-- [ ] **T-203** Eventos de dominio → *broadcasts* `afterCommit` con *payload* versionado (`version`, `emitted_at`, `tenant_id`): `AppointmentConfirmed`, `AppointmentCancelled`, `AppointmentStatusChanged`, `WalkInQueued`, `QueueUpdated`, `ChairBlocked`, `TransactionRegistered`. _(RF-27, D-05)_
-- [ ] **T-204** Autorización de canales para token de cliente y *display token*. _(RF-27, RN-29)_
-- [ ] **T-205** Endpoints de *snapshot* (agenda del barbero, fila, disponibilidad) para resincronización tras reconexión. _(RF-28, ESC-21)_
-- [ ] **T-206** Monitor sintético de latencia (`emitted_at` vs. recepción) y pruebas de entrega de eventos. _(RNF-01, RNF-12)_
-- [ ] **T-207** Prueba de carga WebSocket: 1.000 conexiones concurrentes con p95 < 200 ms. Dep. T-203. _(RNF-01, RNF-02)_
-- [ ] **T-208** Degradación segura: sondeo cada 15 s cuando falla el WebSocket o Redis. _(RNF-15, ESC-25)_
+- [x] **T-201** Instalar y configurar Reverb (aplicaciones, escalado horizontal con Redis) y Supervisor. Dep. T-008. _(RF-27, RNF-18)_
+      → `config/reverb.php` (`REVERB_ALLOWED_ORIGINS`), servicio `reverb` con healthcheck `/up` en
+      `compose.yaml`/`compose.staging.yaml`, proxy WebSocket `/app/` en Nginx local y staging, `ext-ev` en
+      `infra/docker/php/Dockerfile`, `infra/supervisor/{reverb.conf,supervisord.conf,README.md}` y
+      `scripts/deploy-staging.sh` con `REVERB_APP_ID/KEY/SECRET` obligatorios y `REVERB_REPLICAS`.
+      Escalado horizontal validado en local con 5 nodos Reverb y Redis Pub/Sub (1.000 conexiones repartidas).
+      Evidencia: `docs/status/evidence/E-08/{infra-validation.txt,ws-latency-1000.json}`.
+- [x] **T-202** Autorización de canales tenant-scoped: `tenant.{id}.admin`, `tenant.{id}.barber.{id}`, `tenant.{id}.queue`, `tenant.{id}.availability.{id}`. _(RF-27, C-03)_
+      → `routes/channels.php` + `Infrastructure/Tenancy/TenantChannelAuthorizer`: admin solo administrador activo
+      del tenant; barbero solo su canal (o admin); `queue` para personal, cliente con token y display token del
+      tenant; `availability` para personal/cliente y nunca display token; pertenencia y estado activo verificados.
+      Pruebas: `tests/Feature/Realtime/ChannelAuthorizationTest.php` (12 pruebas, incluye tokens ajenos y canales inválidos).
+- [x] **T-203** Eventos de dominio → *broadcasts* `afterCommit` con *payload* versionado (`version`, `emitted_at`, `tenant_id`): `AppointmentConfirmed`, `AppointmentCancelled`, `AppointmentStatusChanged`, `WalkInQueued`, `QueueUpdated`, `ChairBlocked`, `TransactionRegistered`. _(RF-27, D-05)_
+      → 8 clases en `Infrastructure/Realtime/Broadcasts/*` (`ShouldBroadcastNow` + `ShouldDispatchAfterCommit`,
+      incluido `AppointmentRescheduled`), registradas en `RealtimeServiceProvider`; `RealtimeBroadcaster` traduce y
+      entrega tras el commit; sobre `{version: 1, emitted_at UTC ms, tenant_id, data}` y nombres de cliente
+      minimizados (`CustomerDisplayName`). Pruebas: `tests/Feature/Realtime/BroadcastDeliveryTest.php` (10 pruebas,
+      incluye fallo de negocio sin broadcast y minimización de teléfono/nombre).
+- [x] **T-204** Autorización de canales para token de cliente y *display token*. _(RF-27, RN-29)_
+      → middleware `realtime.principal` (`ResolveRealtimePrincipal`) acepta token Sanctum de cliente
+      (`customer:booking`, no anonimizado) o display token `fsd_...` (`X-Display-Token`, campo o Bearer);
+      tabla/modelo `display_devices` con hash SHA-256, revocación y `last_used_at`, `DisplayDeviceTokens`,
+      `DisplayPrincipal` y comando `realtime:display-token`. Pruebas: `ChannelAuthorizationTest` (cliente,
+      display token revocado/ajeno y solo canal `queue`) y `SnapshotTest`. La gestión UI/auditoría de
+      dispositivos queda en T-243/T-244 (E-11).
+- [x] **T-205** Endpoints de *snapshot* (agenda del barbero, fila, disponibilidad) para resincronización tras reconexión. _(RF-28, ESC-21)_
+      → `GET /api/v1/realtime/snapshots/barber/{barber}/agenda`, `.../queue` y `.../availability` bajo
+      `tenant`/`tenant.active`, con respuestas envueltas en `RealtimePayload::envelope` y permisos
+      `TenantChannelAuthorizer`; la fila ordena silla → walk-ins → citas y minimiza datos (RN-29).
+      Pruebas: `tests/Feature/Realtime/SnapshotTest.php` (6 pruebas).
+- [x] **T-206** Monitor sintético de latencia (`emitted_at` vs. recepción) y pruebas de entrega de eventos. _(RNF-01, RNF-12)_
+      → backend `realtime:probe` + `RealtimeProbe` (sobre `realtime.probe`); móvil `RealtimeLatencyMonitor`
+      (`received_at - emitted_at`, p50/p95/umbral estricto < 200 ms), `RealtimeEvent.emittedAt` y sonda CLI
+      `tool/latency_probe.dart --max-p95=200` (salida 2 si incumple). Pruebas: `ProbeCommandTest` (2),
+      `test/realtime_latency_monitor_test.dart` y `BroadcastDeliveryTest`. Medición local: 40/40 eventos,
+      p50 **5,043 ms**, p95 **19,293 ms** (`docs/status/evidence/E-08/latency-probe.json`).
+- [x] **T-207** Prueba de carga WebSocket: 1.000 conexiones concurrentes con p95 < 200 ms. Dep. T-203. _(RNF-01, RNF-02)_
+      → harness Node sin dependencias `tests/Load/ws-latency.mjs` y variante k6 `ws-latency.js` (suscripción a
+      `fadespace.probe`, publicación por API HTTP firmada HMAC-SHA256, entrega ≥ 99 %, salida 2 si falla).
+      Corrida local en Windows: **1.000/1.000 conexiones, 10.000/10.000 entregas (100 %), p50 18 ms, p95 42 ms,
+      p99 52 ms** con 5 nodos Reverb escalados por Redis (límite Windows de ~253 conexiones por proceso
+      `stream_select`; en Linux la imagen usa `ext-ev`). Evidencia: `docs/status/evidence/E-08/ws-latency-1000.json`.
+      `ws-latency.js` validado con `node --check`; k6 no estaba instalado en la máquina local.
+- [x] **T-208** Degradación segura: sondeo cada 15 s cuando falla el WebSocket o Redis. _(RNF-15, ESC-25)_
+      → `RealtimeBroadcaster` captura `Throwable`, registra `realtime.broadcast_failed` y devuelve `false` sin
+      revertir la operación; `RealtimePollingFallback` móvil sondea de inmediato y cada 15 s en estados no
+      conectados, se detiene al conectar, evita solapamientos y notifica errores; la reserva sigue protegida por
+      el locking de MySQL (`SELECT ... FOR UPDATE`). Pruebas: `tests/Integration/Resilience/RedisDownTest.php`
+      (2 pruebas: cita persistida/auditada con broadcast caído, segundo intento 409 y snapshot disponible;
+      broadcaster devuelve falso y registra warning) y `test/realtime_polling_fallback_test.dart`.
+
+> **Estado al 2026-12-25:** **E-08 implementada en local.** T-201…T-208 con código, pruebas y evidencia;
+> `composer quality` en verde (Pint, PHPStan nivel 8, `composer audit --locked` sin avisos y Pest
+> **243 pruebas / 1487 aserciones**), paquete `fadespace_realtime` con `flutter analyze` limpio y **16 pruebas**
+> en verde. Se actualizaron `league/commonmark` 2.10.12→2.11.5 y `predis/predis` 3.8.1→3.8.2 por avisos de
+> seguridad del 2026-12-22/25. Límites honestos: la validación de carga y latencia es *loopback* local (no
+> staging público), `docker build`/`compose up` y Supervisor no se ejecutaron (daemon Docker ausente), k6 no
+> estaba instalado (se usó el harness Node) y T-008 sigue `[~]` por validación en dispositivo real. Detalle en
+> `docs/status/E-08-report.md`.
 
 ### E-09 Motor de comisiones y transacciones
 
@@ -277,8 +365,9 @@ protección de rama aplicada (validado en T-100 el 2026-11-17).
 - [ ] **T-240** `WalkInPlacer` y `WaitTimeEstimator` puros, con pruebas (hueco que cabe, sin hueco, servicio en curso que se excede). _(RF-23, RF-24, RN-26…RN-28)_
 - [ ] **T-241** `AddWalkIn` (caso de uso y endpoint) bajo el mismo *lock* que la reserva, con `Idempotency-Key`. Dep. T-240, T-140. _(RF-23, ESC-12, ESC-13)_
 - [ ] **T-242** `RecalculateQueue` (*listener* de cambios de estado) y *snapshot* de fila en Redis (`t:{tid}:queue:{date}`). Dep. T-203. _(RF-24, RN-28)_
-- [ ] **T-243** Migración `display_devices` y autenticación por *display token* (almacenado como *hash*, revocable). _(RF-25, RN-29)_
-- [ ] **T-244** Gestión de dispositivos de TV en el dashboard (crear, ver último acceso, revocar) con auditoría. Dep. T-243. _(RF-25, RN-46)_
+- [~] **T-243** Migración `display_devices` y autenticación por *display token* (almacenado como *hash*, revocable). _(RF-25, RN-29)_
+      → **Base implementada en E-08 (T-204):** migración `2026_12_25_000001_create_display_devices_table`, modelo `DisplayDevice`, hash SHA-256, revocación (`revoked_at`), `last_used_at`, comando `realtime:display-token`, middleware `realtime.principal` y autorización de canal `queue`/snapshot. Queda `[~]` hasta el cierre formal en E-11 junto con T-244 (gestión y auditoría en dashboard).
+- [ ] **T-244** Gestión de dispositivos de TV en el dashboard (crear, ver último acceso, revocar) con auditoría. Dep. T-243 (base de datos y emisión ya disponibles desde E-08). _(RF-25, RN-46)_
 - [ ] **T-245** **Pantalla de TV / Kiosco** (Blade + Alpine + Echo): en silla, siguiente, espera estimada; reconexión automática; solo nombre de pila e inicial. Dep. T-204, T-242. _(RF-25, ESC-14)_
 - [ ] **T-246** Diálogo "Agregar Walk-in" en la app del barbero. Dep. T-241. _(RF-23, US-12)_
 - [ ] **T-247** Registro de *walk-ins* desde el dashboard (recepción). Dep. T-241. _(RF-23)_
@@ -309,7 +398,9 @@ protección de rama aplicada (validado en T-100 el 2026-11-17).
 ### E-14 Notificaciones WhatsApp
 
 - [ ] **T-310** `WhatsAppChannel` (WhatsApp Business API) sobre la abstracción de mensajería; *fallback* a SMS. _(RF-35, OQ-03)_
+      → Requiere cuenta/verificación de negocio en Meta (D-11).
 - [ ] **T-311** Plantillas aprobadas: confirmación, recordatorio, oferta de hueco; versionado. _(RF-35)_
+      → La aprobación de plantillas por Meta tarda semanas; iniciar en F2 (D-11).
 - [ ] **T-312** *Opt-in/opt-out*, ventana horaria y límites de envío. _(RF-35, RN-25, RN-43)_
 - [ ] **T-313** `notification_logs` y *webhook* de estado de entrega con verificación de firma. _(RF-35)_
 - [ ] **T-314** `ScheduleReminders`: recordatorios 24 h y 2 h antes de la cita. _(RF-35)_
@@ -327,7 +418,9 @@ protección de rama aplicada (validado en T-100 el 2026-11-17).
 ### E-16 Suscripciones SaaS
 
 - [ ] **T-330** Migración de `subscriptions` y `PlanGate`: límites y *features* por plan (matriz validada en OQ-01). _(RF-36, RF-37, RN-44, ESC-20)_
+      → Antes de implementar hay que validar precios, tramos y límites de `enterprise` con negocio (D-09; `01-spec.md` §9).
 - [ ] **T-331** **ADR-008** e integración con la pasarela de pagos; *webhooks* con verificación de firma. _(RF-36, OQ-04)_
+      → Requiere elegir pasarela y escribir ADR-008 (D-08).
 - [ ] **T-332** Estados `active`/`past_due`/`canceled`, periodo de gracia y suspensión del tenant; `EnforcePlanLimits`. Dep. T-330, T-331. _(RF-36, RF-37, RN-45)_
 - [ ] **T-333** *Onboarding* autoservicio: alta de tenant, administrador, servicios y horarios iniciales. _(RF-01, RF-36)_
 - [ ] **T-334** Activación de add-ons por tenant (WhatsApp). _(RF-37)_
@@ -336,6 +429,7 @@ protección de rama aplicada (validado en T-100 el 2026-11-17).
 
 - [ ] **T-340** Historial de servicios del cliente en la página web. _(RF-40, US-22)_
 - [ ] **T-341** Exportación y anonimización de datos del cliente a solicitud del titular. _(RF-41, RNF-11)_
+      → Requiere política de privacidad, retención y texto de consentimiento (D-10).
 - [ ] **T-342** Revisión de seguridad (checklist OWASP ASVS nivel 2 básico) y prueba de penetración básica. _(RNF-10)_
 - [ ] **T-343** Pasada de accesibilidad y 360 px en apps y página web (escala de texto 1,3×, contraste). _(RNF-08, RNF-09)_
 - [ ] **T-344** Pruebas finales de carga y resiliencia (Redis caído, reconexión masiva de WebSockets). _(RNF-01, RNF-15)_
@@ -369,3 +463,6 @@ protección de rama aplicada (validado en T-100 el 2026-11-17).
 | 1.3 | 2026-11-23 | **E-02 cerrada:** T-101…T-111 en `[x]`; suite de aislamiento multi-tenant y gestión de barberos por API. |
 | 1.4 | 2026-12-02 | **E-03 cerrada:** T-120…T-123 en `[x]`; catálogo con caché invalidable, configuración validada, horarios, bloqueos y *seed* demo idempotente. |
 | 1.5 | 2026-12-04 | **E-04 cerrada:** T-130…T-146 en `[x]`; disponibilidad, *holds*, OTP Zero-Login, confirmación con *locking*/idempotencia, cancelación/reprogramación, *no-show*, expiración de pendientes, auditoría y prueba 50-way secuencial. |
+| 1.6 | 2026-12-17 | **E-05 y E-06:** T-150…T-154 en `[x]` y T-160…T-163/T-165 en `[x]`; **T-164 en `[~]`** (Lighthouse CI local y job `booking-web` en verde local; WebPageTest con dispositivo real pendiente). Página de reserva Blade/Alpine, Mi cita, E2E Playwright y presupuesto de carga. |
+| 1.7 | 2026-12-25 | **E-08 implementada en local:** T-201…T-208 en `[x]` (Reverb + escalado Redis + Supervisor, canales tenant-scoped, 8 broadcasts `afterCommit` versionados, display token y auth de canales, snapshots, monitor sintético p95 19,293 ms, carga 1.000 conexiones p95 42 ms, degradación segura con sondeo 15 s). `composer quality` con Pest 243/1487; `fadespace_realtime` 16 pruebas; auditoría limpia tras actualizar `league/commonmark` y `predis/predis`. Límites y pendientes en `docs/status/E-08-report.md`. |
+| 1.8 | 2026-12-27 | **Registro único de decisiones y pendientes:** enlace a `05-decisiones-y-pendientes.md`; referencias D-01…D-11/P-05 en T-008, T-137, T-164, T-170 y T-172; T-141 refleja la validación 50-way sobre MySQL/Redis de E-07; T-243 pasa a `[~]` porque migración, hash, revocación y `realtime:display-token` ya existen desde E-08 (T-204); notas de dependencia en T-244, T-310, T-311, T-330, T-331 y T-341. |

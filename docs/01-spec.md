@@ -1,7 +1,7 @@
 # Especificación funcional y técnica — FadeSpace
 
-**Versión:** 1.3  
-**Estado:** Aprobada en G1 y actualizada en G2 el 2026-11-17 · OQ-01…OQ-07 resueltas en §12 · contrato de configuración y API de E-03 documentado en §8.8 (2026-12-02) · reserva Zero-Login de E-04 documentada en §8.9 (2026-12-04)  
+**Versión:** 1.4  
+**Estado:** Aprobada en G1 y actualizada en G2 el 2026-11-17 · OQ-01…OQ-07 resueltas en §12 · contrato de configuración y API de E-03 documentado en §8.8 (2026-12-02) · reserva Zero-Login de E-04 documentada en §8.9 (2026-12-04) · dashboard de E-05 en §8.10 (2026-12-15) · página de reserva de E-06 en §8.11 (2026-12-17) · operación y despliegue de E-07 en §8.12 (2026-12-19) · contrato de tiempo real de E-08 en §8.13 (2026-12-27)  
 **Autor:** Diego Alejandro Zamora Gallego  
 **Iniciativa:** Bloxysoft  
 **Producto:** Plataforma SaaS multi-tenant de gestión, agendamiento y cobros para barberías  
@@ -506,6 +506,12 @@ COMMIT;   -- luego: emitir eventos (afterCommit)
 
 Si hay traslape: `ROLLBACK` y respuesta `409 SLOT_TAKEN`. La capa 2 es la autoridad final; la capa 1 mejora la experiencia y reduce contención.
 
+**Orden de lectura y *snapshot*:** en MySQL InnoDB (`REPEATABLE READ`) el `SELECT ... FOR UPDATE` de la silla
+(`lockBarber()`) debe ser la **primera lectura** de la transacción, antes de consultar la idempotencia o la cita.
+Si se hace un `SELECT` ordinario antes, la transacción fija un *snapshot* anterior a la espera del *lock* y la
+revalidación puede no ver las citas confirmadas por transacciones que tenían el mismo *lock*, permitiendo
+overbooking. La misma regla aplica a cancelación, *no-show* y expiración de pendientes.
+
 ### 8.6 Algoritmo de inserción de *walk-ins* (RF-23)
 
 1. Calcular `D` = duración ocupada del servicio solicitado (RN-08).
@@ -700,6 +706,130 @@ Reglas del panel:
 - **Layout:** navegación lateral responsive con menú colapsable en móvil; el nombre de la barbería y el
   usuario salen del tenant y la sesión, no del formulario.
 
+### 8.11 Página de reserva del cliente (E-06)
+
+El embudo público usa Blade + Alpine + CSS propio sobre el contrato de la API pública de §8.9 (ADR-005); no
+incluye framework de UI, CDN ni Livewire y no reimplementa reglas de negocio en el cliente.
+
+| Ruta | Propósito | Acceso |
+|---|---|---|
+| `GET /reservar` | Flujo de reserva: servicio(s) → barbero/"Primer disponible" → fecha y franja → *hold* → datos/OTP → confirmación | Público del tenant |
+| `GET /mi-cita` | Consulta, cancelación y reprogramación de citas del cliente | Público del tenant; token de dispositivo recordado u OTP |
+
+Reglas de la interfaz:
+
+- **Tenant y contexto:** las rutas usan `tenant` + `tenant.active`; el tenant se resuelve solo por `Host` y un
+  dominio inexistente/suspendido responde `404`/`403`. Blade renderiza nombre, catálogo activo, barberos
+  activos, zona horaria, moneda, fecha mínima/máxima, TTL del *hold* y colores de marca con texto de contraste
+  AA calculado por luminancia. La configuración se embebe como JSON escapado (`JSON_HEX_TAG` y afines).
+- **Tema y assets:** tokens `--fs-*` desde la paleta de `fadespace_ui`/marca del tenant; CSS crítico en línea
+  (sin hoja bloqueante), JS Alpine como módulo ES con hash inmutable de Vite. Mobile-first desde 360 px, objetivos
+  táctiles ≥ 48 px, enlace "Saltar al contenido", etiquetas, `aria-live` y foco visible (`es-CO`).
+- **Flujo `/reservar`:** la disponibilidad y los *holds* se consumen de `/api/v1/public/*`; el *hold* muestra
+  cuenta regresiva Alpine y se libera al expirar o cambiar de franja. Datos: nombre, teléfono, consentimiento y
+  *opt-in* opcional. Un dispositivo recordado con teléfono coincidente omite OTP; si no, se solicita/verifica OTP.
+  La confirmación envía `Idempotency-Key` única por intento (≤ 64 caracteres), que se renueva al cambiar
+  *hold*/franja, tras conflicto o al confirmar.
+- **Conflictos:** `SLOT_TAKEN`, `SLOT_HELD`, `HOLD_EXPIRED`, `HOLD_MISMATCH` y `HOLD_NOT_FOUND` (y el vencimiento
+  de la cuenta regresiva) limpian el *hold* y regresan a elegir franja conservando nombre, teléfono,
+  consentimiento y estado OTP. Los errores de dominio de la API `{code,message,details}` se traducen en
+  `resources/js/booking/errors.js`.
+- **Almacenamiento:** sesión de cliente (`token`, `customer`, `expires_at`) en `localStorage`
+  `fadespace.customer.session.v1`; id de sesión de reserva en `sessionStorage`
+  `fadespace.booking.session.v1`. En `/mi-cita`, el dispositivo recordado lista las citas sin OTP; cancelar y
+  reprogramar muestran los errores de ventana/estado y refrescan la cita.
+- **Presupuesto y verificación:** primera carga ≤ 250 KB y TTI ≤ 3 s en 3G rápida simulada (1.600 kbps,
+  150 ms RTT, CPU ×4, viewport móvil 360×800) mediante Lighthouse CI en el job `booking-web`; E2E Playwright
+  sobre Chromium móvil con reserva completa de cliente recurrente ≤ 15 s. HTML crítico en línea ≤ 14 KB
+  comprimido (gzip) y ≤ 40 KB crudo.
+
+### 8.12 Operación, despliegue y respaldos (E-07)
+
+La operación de *staging* y producción sigue **ADR-009**: un VPS Linux por entorno con Docker Engine y Compose v2
+(`compose.staging.yaml`), imágenes multi-etapa PHP 8.4 FPM y Nginx con activos Vite, y MySQL 8.4 + Redis 7 en red
+interna sin puertos publicados. Solo Nginx expone `80/443`, redirige a HTTPS y termina TLS (Let's Encrypt por
+*webroot*, TLS 1.2/1.3 y cabeceras de seguridad). El despliegue es manual y reproducible con
+`scripts/deploy-staging.sh` (etiqueta por SHA, migraciones `--force`, `optimize` y comprobación de
+`/api/v1/health`); la renovación TLS usa `scripts/renew-tls.sh` con *timer* systemd.
+
+Los respaldos se ejecutan a diario con `scripts/backup-mysql.sh`: `mysqldump --single-transaction`, gzip, `.sha256`
+adyacente, retención de 30 días y copia externa opcional con `rclone`. `scripts/restore-mysql.sh` exige archivo y
+base destino explícitos y verifica SHA-256 y `gzip -t` antes de conectar; `scripts/verify-backup-restore.sh` prueba
+respaldo → restauración en base temporal → comparación de conteos y `CHECKSUM TABLE` → limpieza. Los detalles
+operativos, PITR con *binlog* (objetivo RPO 1 h) y diagnóstico están en `docs/runbooks/backup-restore.md` y
+`docs/runbooks/deployment-staging.md`.
+
+La caché Redis solo deserializa las clases de dominio incluidas en la allowlist explícita de
+`config/cache.php` (`TenantRecord`, `TenantId` y objetos de configuración/marca); cualquier clase nueva que se
+caché debe añadirse allí.
+
+### 8.13 Tiempo real (E-08)
+
+El transporte es **Laravel Reverb** (protocolo Pusher) con escalado horizontal por Redis Pub/Sub
+(`REVERB_SCALING_ENABLED=true`). En local se publica en `ws://localhost:8080`; en staging/producción Nginx expone
+`wss://<dominio>/app/` hacia `reverb:8080`, sin puertos publicados para Reverb, MySQL ni Redis. El cliente Flutter
+vive en `mobile/packages/fadespace_realtime` (ADR-004). Nginx, healthcheck `/up`, Supervisor y réplicas están
+descritos en §8.12 y en `docs/runbooks/realtime-monitoring.md`.
+
+**Canales privados** (autorización por tenant en `routes/channels.php` + `TenantChannelAuthorizer`, *fail-closed*):
+
+| Canal | Quién puede suscribirse |
+|---|---|
+| `private-tenant.{tenantId}.admin` | Administrador activo del tenant |
+| `private-tenant.{tenantId}.barber.{barberId}` | El propio barbero activo o un administrador del tenant |
+| `private-tenant.{tenantId}.queue` | Personal activo, cliente no anonimizado con token `customer:booking` o *display token* vigente del tenant |
+| `private-tenant.{tenantId}.availability.{barberId}` | Personal activo o cliente con token `customer:booking`; **nunca** un *display token* |
+
+Un principal de otro tenant, un token sin la *ability*, un cliente anonimizado, un canal con formato inválido o un
+*display token* revocado se rechazan. La ruta de autorización de broadcasting exenta de CSRF usa `tenant`,
+`tenant.active` y `realtime.principal`.
+
+**Principal de tiempo real:** `realtime.principal` (`ResolveRealtimePrincipal`) acepta la sesión/token Sanctum
+(personal o cliente) o un *display token* `fsd_<48 hex>` enviado en `X-Display-Token`, `display_token` o
+`Authorization: Bearer fsd_...`. Sin credenciales responde `401 UNAUTHENTICATED`. Los *display tokens* se emiten con
+`php artisan realtime:display-token <tenant-uuid|dominio> [--name=...]`, se guardan solo como hash SHA-256 en
+`display_devices` y soportan revocación (`revoked_at`) y `last_used_at`; la gestión en dashboard y su auditoría
+llegan en T-243/T-244 (E-11).
+
+**Broadcasts:** ocho eventos `ShouldBroadcastNow` + `ShouldDispatchAfterCommit` (se emiten solo tras confirmar la
+transacción), con sobre común `{version: 1, emitted_at, tenant_id, data}`. `emitted_at` es UTC ISO-8601 con
+milisegundos (`Y-m-d\TH:i:s.v\Z`) y `version` es `1` en E-08. El evento se difunde con el nombre corto de la clase.
+
+| Evento | Canales |
+|---|---|
+| `AppointmentConfirmed` | `admin`, `barber.{barberId}` |
+| `AppointmentCancelled` | `admin`, `barber.{barberId}` |
+| `AppointmentRescheduled` | `admin`, `barber.{barberId}` |
+| `AppointmentStatusChanged` | `admin`, `barber.{barberId}`, `queue`, `availability.{barberId}` |
+| `WalkInQueued` | `admin`, `barber.{barberId}`, `queue`, `availability.{barberId}` |
+| `QueueUpdated` | `queue` (y `barber.{barberId}` si trae barbero) |
+| `ChairBlocked` | `admin`, `queue`, `availability.{barberId}` |
+| `TransactionRegistered` | `admin`, `barber.{barberId}` |
+
+Los datos visibles en sala minimizan al cliente (`CustomerDisplayName`: nombre de pila e inicial del apellido,
+`Juan P.`, respaldo `Cliente`; en eventos y *snapshots* públicos nunca hay teléfono, `customer_id` ni apellido
+completo, RN-29). Solo la agenda de personal autorizada incluye nombre y teléfono completos.
+
+**Snapshots REST** bajo `/api/v1/realtime/snapshots` (tenant por `Host`, respuestas con el mismo sobre
+`{version, emitted_at, tenant_id, data}`):
+
+| Endpoint | Principal / reglas |
+|---|---|
+| `GET .../barber/{barber}/agenda?date=Y-m-d` | `auth:sanctum` + `staff.token`; `date` opcional; propio barbero o administrador; `403 FORBIDDEN` para otro barbero y `401` para cliente |
+| `GET .../queue?date=Y-m-d` | `realtime.principal`; `date` opcional; personal, cliente o *display token*; ordena `in_chair` → *walk-ins* por `queue_position` → citas por hora; datos minimizados |
+| `GET .../availability?barber_id=&service_ids[]=&date=` | `realtime.principal`; parámetros obligatorios; personal o cliente; *display token* → `403 FORBIDDEN` |
+
+El *snapshot* de fila es el inicial de la Pantalla de TV (sustituye a `GET /display/queue` del plan) y permite
+resincronizar tras reconexión; el cliente vuelve a suscribirse y pide el *snapshot* de la vista activa.
+
+**Degradación y verificación:** `RealtimeBroadcaster` captura cualquier fallo de Reverb/Redis, registra el warning
+estructurado `realtime.broadcast_failed` y no revierte la operación de negocio; la protección contra *overbooking*
+sigue siendo el *locking* MySQL. En el cliente, `RealtimePollingFallback` sondea de inmediato y cada 15 s mientras
+el estado no es `connected`, se detiene al conectar y evita solapamientos. `realtime:probe` emite `realtime.probe`
+en el canal público `fadespace.probe` (`probe_id`, `sequence`, `emitted_at` UTC con microsegundos) para medir
+latencia con `RealtimeLatencyMonitor`/`tool/latency_probe.dart` (umbral estricto p95 < 200 ms). La verificación
+local y sus límites están en `docs/status/E-08-report.md`.
+
 ---
 
 ## 9. Planes SaaS (RF-36, RF-37)
@@ -719,6 +849,9 @@ Reglas del panel:
 > La matriz anterior es una **propuesta** derivada del PRD, que no especifica todos los límites. Fue **aprobada en G1
 > (2026-11-17)** como línea base de v1.0 (OQ-01); cualquier cambio de precios o límites pasa por control de cambios
 > (§14) y se implementa en T-330.
+>
+> **Nota (2026-12-27):** el límite de `enterprise` figura como «Reservado» y los tramos de `pro_barbershop` no tienen
+> precios; ambos deben validarse con negocio antes de T-330 (decisión **D-09** en `05-decisiones-y-pendientes.md`).
 
 ---
 
@@ -940,3 +1073,6 @@ Escenario: ESC-26 Idempotencia al cobrar
 | CC-04 | 2026-12-02 | Se documenta en §8.8 el esquema concreto de `tenants.settings` (`business_hours`, `brand`), sus reglas de validación, la API administrativa de E-03 y el soporte de varias franjas horarias por día. | El contrato implementado en E-03 debía quedar en la especificación para que disponibilidad, agenda y UI de T-151 consuman el mismo esquema. | E-03 |
 | CC-05 | 2026-12-04 | Se documenta en §8.9 el contrato de reserva Zero-Login de E-04: disponibilidad, *holds*, OTP/token de cliente, confirmación idempotente bajo *lock*, citas del cliente, gestión por personal, estados y comandos programados. | Las pantallas de E-06 y la agenda de E-05 necesitan un contrato estable de disponibilidad, errores y automatizaciones antes de implementarse. | E-04 |
 | CC-06 | 2026-12-15 | Se documenta en §8.10 el dashboard administrativo de E-05: rutas, autenticación web con rol administrador, mutaciones delegadas en casos de uso, agenda por silla, semántica de KPIs y filtros de auditoría. Se registra ADR-011 (Livewire 4 + Alpine). | El contrato del panel debía quedar fijado antes de E-06/E-07 y justificar la dependencia nueva exigida por C-17. | E-05 |
+| CC-07 | 2026-12-17 | Se documenta en §8.11 la página pública de reserva de E-06: rutas `/reservar` y `/mi-cita`, tema/tokens y assets en línea, flujo de reserva con *hold*/OTP/confirmación idempotente, conservación de datos ante conflictos, dispositivo recordado, almacenamiento local y presupuesto de carga/E2E. | El contrato de la interfaz Blade/Alpine y los presupuestos verificables de RNF-06 debían quedar fijados junto con la implementación. | E-06 |
+| CC-08 | 2026-12-19 | Se documenta en §8.12 la operación de E-07 según ADR-009 (VPS con Compose, TLS, despliegue, respaldo diario con `.sha256`, restauración verificada y retención) y en §8.5 el orden obligatorio *lock* → lectura para evitar *snapshots* obsoletos de InnoDB; se explicita la allowlist de clases serializables en Redis. | El procedimiento operativo y la corrección de concurrencia descubierta en la prueba 50-way sobre MySQL real debían quedar fijados en la especificación. | E-07 |
+| CC-09 | 2026-12-27 | Se documenta en §8.13 el contrato de tiempo real de E-08: canales privados tenant-scoped y su autorización, principal y *display tokens*, 8 broadcasts `afterCommit` con sobre versionado y datos minimizados, endpoints de *snapshot*, degradación segura con sondeo cada 15 s y sonda de latencia. | La implementación E-08 (T-201…T-208) debía quedar fijada en la especificación para que la app del barbero (E-10), la Pantalla de TV y la fila virtual (E-11) consuman el mismo contrato. | E-08 |

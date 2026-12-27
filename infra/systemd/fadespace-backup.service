@@ -1,0 +1,15 @@
+[Unit]
+Description=FadeSpace MySQL daily backup
+Documentation=file:///opt/fadespace/docs/runbooks/backup-restore.md
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/fadespace
+EnvironmentFile=/etc/fadespace/backup.env
+ExecStart=/opt/fadespace/scripts/backup-mysql.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

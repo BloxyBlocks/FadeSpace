@@ -36,6 +36,7 @@ final readonly class AppointmentRecord
         public ?string $customerName = null,
         public ?string $customerPhone = null,
         public ?string $barberName = null,
+        public ?int $queuePosition = null,
     ) {
     }
 

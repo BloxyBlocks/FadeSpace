@@ -1,0 +1,215 @@
+{
+  "transport": "reverb-pusher-protocol",
+  "url": "ws://127.0.0.1:8080",
+  "probe_id": "01MAPW8BJBGXJMCDXBNRGFZ2GY",
+  "measurement": "received_at_utc - emitted_at_utc",
+  "samples_received": 40,
+  "p50_ms": 5.043,
+  "p95_ms": 19.293,
+  "min_ms": 3.271,
+  "max_ms": 20.771,
+  "threshold_ms": 200.0,
+  "within_threshold": true,
+  "samples": [
+    {
+      "sequence": 1,
+      "latency_ms": 20.771,
+      "received_at": "2026-12-25T15:14:05.025175Z"
+    },
+    {
+      "sequence": 2,
+      "latency_ms": 3.865,
+      "received_at": "2026-12-25T15:14:05.243045Z"
+    },
+    {
+      "sequence": 3,
+      "latency_ms": 18.613,
+      "received_at": "2026-12-25T15:14:05.474615Z"
+    },
+    {
+      "sequence": 4,
+      "latency_ms": 6.429,
+      "received_at": "2026-12-25T15:14:05.681536Z"
+    },
+    {
+      "sequence": 5,
+      "latency_ms": 4.372,
+      "received_at": "2026-12-25T15:14:05.885087Z"
+    },
+    {
+      "sequence": 6,
+      "latency_ms": 18.789,
+      "received_at": "2026-12-25T15:14:06.103008Z"
+    },
+    {
+      "sequence": 7,
+      "latency_ms": 4.527,
+      "received_at": "2026-12-25T15:14:06.306017Z"
+    },
+    {
+      "sequence": 8,
+      "latency_ms": 3.399,
+      "received_at": "2026-12-25T15:14:06.508957Z"
+    },
+    {
+      "sequence": 9,
+      "latency_ms": 4.318,
+      "received_at": "2026-12-25T15:14:06.715159Z"
+    },
+    {
+      "sequence": 10,
+      "latency_ms": 3.822,
+      "received_at": "2026-12-25T15:14:06.918098Z"
+    },
+    {
+      "sequence": 11,
+      "latency_ms": 3.908,
+      "received_at": "2026-12-25T15:14:07.121332Z"
+    },
+    {
+      "sequence": 12,
+      "latency_ms": 4.865,
+      "received_at": "2026-12-25T15:14:07.326216Z"
+    },
+    {
+      "sequence": 13,
+      "latency_ms": 18.783,
+      "received_at": "2026-12-25T15:14:07.542848Z"
+    },
+    {
+      "sequence": 14,
+      "latency_ms": 5.043,
+      "received_at": "2026-12-25T15:14:07.746567Z"
+    },
+    {
+      "sequence": 15,
+      "latency_ms": 19.274,
+      "received_at": "2026-12-25T15:14:07.966087Z"
+    },
+    {
+      "sequence": 16,
+      "latency_ms": 19.111,
+      "received_at": "2026-12-25T15:14:08.188355Z"
+    },
+    {
+      "sequence": 17,
+      "latency_ms": 19.293,
+      "received_at": "2026-12-25T15:14:08.408357Z"
+    },
+    {
+      "sequence": 18,
+      "latency_ms": 4.449,
+      "received_at": "2026-12-25T15:14:08.613100Z"
+    },
+    {
+      "sequence": 19,
+      "latency_ms": 18.998,
+      "received_at": "2026-12-25T15:14:08.831989Z"
+    },
+    {
+      "sequence": 20,
+      "latency_ms": 8.602,
+      "received_at": "2026-12-25T15:14:09.038449Z"
+    },
+    {
+      "sequence": 21,
+      "latency_ms": 4.548,
+      "received_at": "2026-12-25T15:14:09.253126Z"
+    },
+    {
+      "sequence": 22,
+      "latency_ms": 4.472,
+      "received_at": "2026-12-25T15:14:09.469398Z"
+    },
+    {
+      "sequence": 23,
+      "latency_ms": 17.853,
+      "received_at": "2026-12-25T15:14:09.697437Z"
+    },
+    {
+      "sequence": 24,
+      "latency_ms": 14.858,
+      "received_at": "2026-12-25T15:14:09.911602Z"
+    },
+    {
+      "sequence": 25,
+      "latency_ms": 3.758,
+      "received_at": "2026-12-25T15:14:10.114588Z"
+    },
+    {
+      "sequence": 26,
+      "latency_ms": 16.145,
+      "received_at": "2026-12-25T15:14:10.345628Z"
+    },
+    {
+      "sequence": 27,
+      "latency_ms": 4.523,
+      "received_at": "2026-12-25T15:14:10.558575Z"
+    },
+    {
+      "sequence": 28,
+      "latency_ms": 3.271,
+      "received_at": "2026-12-25T15:14:10.759735Z"
+    },
+    {
+      "sequence": 29,
+      "latency_ms": 4.671,
+      "received_at": "2026-12-25T15:14:10.976270Z"
+    },
+    {
+      "sequence": 30,
+      "latency_ms": 16.506,
+      "received_at": "2026-12-25T15:14:11.196693Z"
+    },
+    {
+      "sequence": 31,
+      "latency_ms": 3.981,
+      "received_at": "2026-12-25T15:14:11.406202Z"
+    },
+    {
+      "sequence": 32,
+      "latency_ms": 12.901,
+      "received_at": "2026-12-25T15:14:11.618849Z"
+    },
+    {
+      "sequence": 33,
+      "latency_ms": 4.473,
+      "received_at": "2026-12-25T15:14:11.822784Z"
+    },
+    {
+      "sequence": 34,
+      "latency_ms": 20.598,
+      "received_at": "2026-12-25T15:14:12.042739Z"
+    },
+    {
+      "sequence": 35,
+      "latency_ms": 4.406,
+      "received_at": "2026-12-25T15:14:12.254044Z"
+    },
+    {
+      "sequence": 36,
+      "latency_ms": 4.272,
+      "received_at": "2026-12-25T15:14:12.457231Z"
+    },
+    {
+      "sequence": 37,
+      "latency_ms": 16.802,
+      "received_at": "2026-12-25T15:14:12.675180Z"
+    },
+    {
+      "sequence": 38,
+      "latency_ms": 15.852,
+      "received_at": "2026-12-25T15:14:12.889876Z"
+    },
+    {
+      "sequence": 39,
+      "latency_ms": 15.121,
+      "received_at": "2026-12-25T15:14:13.120445Z"
+    },
+    {
+      "sequence": 40,
+      "latency_ms": 4.455,
+      "received_at": "2026-12-25T15:14:13.322914Z"
+    }
+  ]
+}

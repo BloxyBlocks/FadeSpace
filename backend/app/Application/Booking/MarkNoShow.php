@@ -40,14 +40,15 @@ final readonly class MarkNoShow
 
         $now = $this->clock->now();
 
-        $appointment = $this->transactions->transactional(function () use ($input, $tenant, $now): AppointmentRecord {
-            $appointment = $this->appointments->findById($input->appointmentId);
+        $current = $this->appointments->findById($input->appointmentId);
 
-            if ($appointment === null) {
-                throw new DomainException('APPOINTMENT_NOT_FOUND', 'La cita no existe.', 404);
-            }
+        if ($current === null) {
+            throw new DomainException('APPOINTMENT_NOT_FOUND', 'La cita no existe.', 404);
+        }
 
-            $this->appointments->lockBarber($appointment->barberId);
+        $appointment = $this->transactions->transactional(function () use ($input, $tenant, $now, $current): AppointmentRecord {
+            // El lock de la silla es la primera lectura de la transacción.
+            $this->appointments->lockBarber($current->barberId);
 
             $appointment = $this->appointments->findById($input->appointmentId);
 
