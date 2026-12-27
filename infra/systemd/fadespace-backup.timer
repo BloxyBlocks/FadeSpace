@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily FadeSpace MySQL backup (RNF-17)
+
+[Timer]
+# 07:15 UTC = 02:15 America/Bogota; ajustar si el tenant opera en otra zona.
+OnCalendar=*-*-* 07:15:00 UTC
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

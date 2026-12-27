@@ -1,0 +1,143 @@
+name: fadespace-staging
+
+# Stack de staging/producción (ADR-009, T-170).
+# Uso: docker compose --env-file infra/env/staging.env -f compose.staging.yaml <comando>
+# Nunca versionar infra/env/staging.env; partir de infra/env/staging.env.example.
+
+x-app-env-file: &app-env-file infra/env/staging.env
+
+services:
+  app:
+    image: fadespace-staging-app:${APP_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: infra/docker/php/Dockerfile
+      target: production
+    env_file: *app-env-file
+    restart: unless-stopped
+    volumes:
+      - app-storage:/var/www/html/storage
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) ? 0 : 1);'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks: [backend]
+
+  scheduler:
+    image: fadespace-staging-app:${APP_IMAGE_TAG:-local}
+    command: ["php", "artisan", "schedule:work"]
+    env_file: *app-env-file
+    restart: unless-stopped
+    volumes:
+      - app-storage:/var/www/html/storage
+    depends_on:
+      app:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [backend]
+
+  nginx:
+    image: fadespace-staging-nginx:${APP_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: infra/docker/nginx/Dockerfile
+      target: production
+    environment:
+      STAGING_DOMAIN: ${STAGING_DOMAIN:?Define STAGING_DOMAIN en infra/env/staging.env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - certbot-conf:/etc/letsencrypt:ro
+      - certbot-www:/var/www/certbot:ro
+    depends_on:
+      app:
+        condition: service_healthy
+      reverb:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [backend]
+
+  reverb:
+    image: fadespace-staging-app:${APP_IMAGE_TAG:-local}
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    env_file: *app-env-file
+    restart: unless-stopped
+    volumes:
+      - app-storage:/var/www/html/storage
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@file_get_contents(\"http://127.0.0.1:8080/up\") === false ? 1 : 0);'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    networks: [backend]
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:?}
+      MYSQL_USER: ${DB_USERNAME:?}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-name-resolve
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+    networks: [backend]
+
+  redis:
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    networks: [backend]
+
+  certbot:
+    image: certbot/certbot:v3.0.1
+    profiles: ["tools"]
+    volumes:
+      - certbot-conf:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+    networks: [backend]
+
+volumes:
+  app-storage:
+  mysql-data:
+  redis-data:
+  certbot-conf:
+  certbot-www:
+
+networks:
+  backend:
+    driver: bridge

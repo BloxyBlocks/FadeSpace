@@ -23,4 +23,11 @@ interface TransactionManager
      * @return T
      */
     public function transactional(Closure $operation): mixed;
+
+    /**
+     * Ejecuta el efecto colateral solo cuando la transacción confirma.
+     *
+     * @param  Closure(): void  $callback
+     */
+    public function afterCommit(Closure $callback): void;
 }

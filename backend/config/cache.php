@@ -133,6 +133,19 @@ return [
     |
     */
 
-    'serializable_classes' => false,
+    // Allowlist explícita (C-17): el dominio cachea TenantRecord en Redis.
+    // Sin estas clases, Laravel 13 devuelve __PHP_Incomplete_Class al leer la
+    // caché y la resolución de tenant falla a partir de la segunda petición.
+    'serializable_classes' => [
+        App\Application\Tenancy\TenantRecord::class,
+        App\Domain\Shared\TenantId::class,
+        App\Domain\Tenancy\BrandColors::class,
+        App\Domain\Tenancy\BusinessDay::class,
+        App\Domain\Tenancy\BusinessHours::class,
+        App\Domain\Tenancy\Plan::class,
+        App\Domain\Tenancy\TenantDomain::class,
+        App\Domain\Tenancy\TenantSettings::class,
+        App\Domain\Tenancy\TenantStatus::class,
+    ],
 
 ];

@@ -1,6 +1,6 @@
 # ADR-005 — Entrada del cliente: página de reserva liviana en lugar de Flutter Web
 
-- **Estado:** Aceptado — ratificado el 2026-11-14; enmiendas aplicadas al cerrar G2 (2026-11-17)
+- **Estado:** Aceptado — ratificado el 2026-11-14; enmiendas aplicadas al cerrar G2 (2026-11-17) y el 2026-11-23 (CC-03: el cliente no usa Flutter)
 - **Fecha:** 2026-11-14
 - **Ratificación:** Diego Alejandro Zamora Gallego (decisión de producto, 2026-11-14). La re-planificación de
   T-160…T-165 y la enmienda de `02-plan.md` §1/§4/§7/§9/§10/§11/§12 se aplicaron el 2026-11-17 al cerrar G2 (T-007).
@@ -77,9 +77,9 @@ iconos ni los `NOTICES`, y a cambio de:
 1. **El embudo público de reserva se sirve como página server-rendered liviana** (Laravel Blade + Alpine.js +
    CSS propio, sin framework de UI), en el dominio del tenant y con **presupuesto de primera carga ≤ 250 KB** y
    **TTI ≤ 3 s en 3G rápida**. Es la URL que recibe el cliente desde WhatsApp, QR y enlaces externos.
-2. **Flutter Web queda fuera de la ruta crítica de F1.** `apps/client_pwa` se conserva como cáscara de
-   experimentación (ya construida en este *spike*) y solo se promovería si en el futuro se acepta explícitamente
-   el coste de los 2 MB; cualquier promoción requiere un ADR que reemplace a este.
+2. **Flutter Web queda fuera de la ruta crítica de F1 y del producto.** El cliente usa únicamente la página
+   server-rendered; `apps/client_pwa` se elimina del monorepo (enmienda CC-03 del 2026-11-23). Cualquier
+   reincorporación requiere un ADR que reemplace a este.
 3. **La app Flutter del barbero no se ve afectada**: sigue siendo la app nativa (Android/iOS), donde el peso de
    descarga no compite con el presupuesto de 3G de una página web.
 4. **Re-planificación aplicada en G2** (control de cambios, constitución §14): T-160…T-165 pasan de "scaffold
@@ -88,6 +88,23 @@ iconos ni los `NOTICES`, y a cambio de:
 5. **Requisitos que la página liviana debe cumplir igualmente**: módulo ES, sin *blocking CSS*, `Cache-Control`
    inmutable para *assets* con hash, HTML crítico en línea ≤ 14 KB, OTP y *hold* con Cuenta Regresiva, accesibilidad
    WCAG 2.1 AA (RNF-09) y `es-CO` (RNF-16).
+
+## Enmienda 2026-11-23 — el cliente no usa Flutter (CC-03)
+
+La decisión de producto se cierra: **la entrada del cliente es solo la página web liviana**. Flutter se mantiene
+exclusivamente para la **app del barbero**. Por tanto, la alternativa de "conservar `client_pwa` como cáscara
+experimental" queda derogada.
+
+Cambios aplicados:
+
+- Se elimina `mobile/apps/client_pwa` y su entrada en `mobile/pubspec.yaml` (el workspace queda con
+  `apps/barber_app` y los cuatro paquetes compartidos).
+- La CI deja de compilar o probar Flutter Web; `mobile/` solo analiza y prueba la app del barbero y los paquetes.
+- `01-spec.md` RNF-06/OQ-06, `02-plan.md` §1/§4/§7 y `04-traceability.md` RNF-06 dejan de mencionar una PWA Flutter
+  como opción viva.
+- El registro formal es **CC-03** en `01-spec.md` §14 y `02-plan.md` §14.
+
+El resto de la decisión (Blade + Alpine, presupuesto ≤ 250 KB, TTI ≤ 3 s, sin CDNs de terceros) no cambia.
 
 ## Alternativas descartadas
 
@@ -112,8 +129,8 @@ iconos ni los `NOTICES`, y a cambio de:
 
 - Se pierde la reutilización de widgets entre barbero y cliente → los *design tokens* se comparten por CSS
   variables generadas desde la misma paleta de `fadespace_ui` (documentar en T-343).
-- `apps/client_pwa` queda como código no desplegado → se conserva etiquetado como experimento y se excluye de CI
-  obligatorio si empieza a costar mantenimiento.
+- `apps/client_pwa` se elimina del monorepo → se conserva solo en el historial de Git; el workspace Flutter, la CI
+  y la documentación quedan con la única app del barbero.
 - La decisión contradice `02-plan.md` §1 → **quedó ratificada el 2026-11-14** y la enmienda formal de
   `02-plan.md` §1/§4/§7/§9/§10/§11/§12 y de `04-traceability.md` (T-160…T-165) **se ejecutó el 2026-11-17** al
   cerrar G2 (T-007), con registro CC-02 (constitución §14).
@@ -146,3 +163,4 @@ iconos ni los `NOTICES`, y a cambio de:
 |---|---|
 | 2026-11-14 | ADR aceptado y ratificado por el autor (OQ-06 resuelta). |
 | 2026-11-17 | G2 aprobada: enmiendas de `02-plan.md` y `04-traceability.md` aplicadas; T-160…T-165 re-planificadas. |
+| 2026-11-23 | **CC-03:** el cliente no usa Flutter; se elimina `apps/client_pwa` y Flutter queda solo para la app del barbero. |

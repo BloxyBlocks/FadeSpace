@@ -1,39 +1,37 @@
-<!--
-This README describes the package. If you publish this package to pub.dev,
-this README's contents appear on the landing page for your package.
+# fadespace_core
 
-For information about how to write a good package README, see the guide for
-[writing package pages](https://dart.dev/tools/pub/writing-package-pages).
+Núcleo compartido de FadeSpace para la app del barbero y futuras apps Flutter del monorepo.
+Paquete interno (`publish_to: none`) sin dependencias de UI ni de red.
 
-For general information about developing packages, see the Dart guide for
-[creating packages](https://dart.dev/guides/libraries/create-packages)
-and the Flutter guide for
-[developing packages and plugins](https://flutter.dev/to/develop-packages).
--->
+## Contenido
 
-TODO: Put a short description of the package here that helps potential users
-know whether this package might be useful for them.
+Exportado desde `package:fadespace_core/fadespace_core.dart`:
 
-## Features
+- `Money`: importe exacto en unidades mínimas (`int`), sin `double`; `fromMinorUnits`, `parse`,
+  `zero`, suma/resta/comparación con la misma moneda y `toDecimalString` (por defecto `COP`,
+  2 decimales).
+- `Result<T>`: `Ok<T>` o `Err<T>`, con `isOk`, `valueOrNull` y `failureOrNull`.
+- `AppFailure`: errores tipados con `code`, `message` y `details` (`ValidationFailure`,
+  `DomainFailure`, `NetworkFailure`, `UnauthorizedFailure`, `UnknownFailure`).
 
-TODO: List what your package can do. Maybe include images, gifs, or videos.
-
-## Getting started
-
-TODO: List prerequisites and provide or point to information on how to
-start using the package.
-
-## Usage
-
-TODO: Include short and useful examples for package users. Add longer examples
-to `/example` folder.
+## Uso
 
 ```dart
-const like = 'sample';
+import 'package:fadespace_core/fadespace_core.dart';
+
+final total = Money.parse('25000.50') + Money.parse('5000.00');
+final result = Result<int>.ok(1);
 ```
 
-## Additional information
+## Desarrollo y pruebas
 
-TODO: Tell users more about the package: where to find more information, how to
-contribute to the package, how to file issues, what response they can expect
-from the package authors, and more.
+El paquete forma parte del workspace Melos en `mobile/` (Dart `^3.14.0`, Flutter `>= 3.50.0`).
+
+```bash
+cd mobile
+flutter analyze
+dart run melos exec --dir-exists=test -- flutter test
+```
+
+Pruebas (`test/money_test.dart`): parseo exacto, rechazo de formatos inválidos, operaciones,
+monedas distintas, comparación y `Result`/`AppFailure`.

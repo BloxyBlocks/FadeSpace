@@ -1,0 +1,24 @@
+﻿# Fecha: 2026-12-25T10:15:08.6058602-05:00
+# Paquete: mobile/packages/fadespace_realtime
+# Comandos: flutter analyze; flutter test
+
+Analyzing fadespace_realtime...                                 
+No issues found! (ran in 1.4s)
+00:00 +0: loading C:/laragon/www/fadespace/mobile/packages/fadespace_realtime/test/realtime_client_test.dart
+00:00 +0: C:/laragon/www/fadespace/mobile/packages/fadespace_realtime/test/realtime_client_test.dart: conecta, se suscribe y decodifica eventos
+00:00 +1: C:/laragon/www/fadespace/mobile/packages/fadespace_realtime/test/realtime_client_test.dart: responde ping y conserva el evento de dominio
+00:00 +2: C:/laragon/www/fadespace/mobile/packages/fadespace_realtime/test/realtime_client_test.dart: autoriza canales privados con el socket id actual
+00:00 +3: C:/laragon/www/fadespace/mobile/packages/fadespace_realtime/test/realtime_client_test.dart: reconecta y vuelve a suscribir los canales existentes
+00:01 +4: C:/laragon/www/fadespace/mobile/packages/fadespace_realtime/test/realtime_latency_monitor_test.dart: RealtimeEvent.emittedAt parsea emitted_at UTC con milisegundos
+00:01 +5: C:/laragon/www/fadespace/mobile/packages/fadespace_realtime/test/realtime_latency_monitor_test.dart: RealtimeEvent.emittedAt normaliza a UTC un timestamp con offset
+00:01 +6: C:/laragon/www/fadespace/mobile/packages/fadespace_realtime/test/realtime_latency_monitor_test.dart: RealtimeEvent.emittedAt devuelve null sin emitted_at o con valor inv├ílido
+00:01 +7: C:/laragon/www/fadespace/mobile/packages/fadespace_realtime/test/realtime_latency_monitor_test.dart: RealtimeLatencyMonitor mide received_at - emitted_at en milisegundos
+00:01 +8: C:/laragon/www/fadespace/mobile/packages/fadespace_realtime/test/realtime_latency_monitor_test.dart: RealtimeLatencyMonitor ignora eventos sin emitted_at v├ílido
+00:01 +9: C:/laragon/www/fadespace/mobile/packages/fadespace_realtime/test/realtime_latency_monitor_test.dart: RealtimeLatencyMonitor resume percentiles, extremos y umbral RNF-01
+00:01 +10: C:/laragon/www/fadespace/mobile/packages/fadespace_realtime/test/realtime_latency_monitor_test.dart: RealtimeLatencyMonitor marca el presupuesto como incumplido si p95 alcanza el umbral
+00:01 +11: C:/laragon/www/fadespace/mobile/packages/fadespace_realtime/test/realtime_latency_monitor_test.dart: RealtimeLatencyMonitor reset limpia las muestras
+00:01 +12: C:/laragon/www/fadespace/mobile/packages/fadespace_realtime/test/realtime_polling_fallback_test.dart: sondea de inmediato y cada 15 s mientras no hay conexi├│n
+00:01 +13: C:/laragon/www/fadespace/mobile/packages/fadespace_realtime/test/realtime_polling_fallback_test.dart: detiene el sondeo al conectar y lo reanuda al perder la conexi├│n
+00:01 +14: C:/laragon/www/fadespace/mobile/packages/fadespace_realtime/test/realtime_polling_fallback_test.dart: no solapa sondeos lentos, notifica errores y contin├║a
+00:01 +15: C:/laragon/www/fadespace/mobile/packages/fadespace_realtime/test/realtime_polling_fallback_test.dart: stop evita sondeos posteriores y es idempotente
+00:01 +16: All tests passed!

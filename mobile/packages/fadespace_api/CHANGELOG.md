@@ -1,3 +1,4 @@
-## 0.0.1
+## 0.1.0
 
-* TODO: Describe initial release.
+* Versión inicial: `FadeSpaceApiClient` con cabeceras de tenant/versión/token, claves de
+  idempotencia y mapeo de errores Dio a `AppFailure`.
