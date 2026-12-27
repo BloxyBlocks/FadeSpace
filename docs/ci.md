@@ -2,8 +2,9 @@
 
 **Estado:** pipeline **ejecutado en verde** en `BloxyBlocks/FadeSpace` (run `44215818457`, 2026-11-17) y protección de
 `main` **aplicada y verificada** por API. Ver `docs/status/E-01-report.md` §10.
-**Actualización (2026-12-27):** el PR #4 ejecutó los 4 jobs en verde y `main` tiene la protección reaplicada con
-los 4 checks obligatorios.
+**Actualización (2026-12-27):** el PR #4 ejecutó los 4 jobs en verde (run `52164699638`), `main` tiene la
+protección reaplicada con los 4 checks obligatorios y el PR se **fusionó con *squash*** en `main` (`46d6953`);
+D-06 y P-01 quedan cerrados.
 
 ## 1. Pipeline
 
@@ -105,12 +106,13 @@ El script envía [`infra/github/branch-protection.json`](../infra/github/branch-
 > `scripts/deploy-staging.sh` y el runbook `docs/runbooks/deployment-staging.md` (no se ejecuta en CI ni usa
 > secretos). El nombre del job no cambia, por lo que los checks obligatorios existentes siguen siendo válidos.
 
-> **Actualización (2026-12-27) — PR #4:** los cambios de E-06, E-07 y E-08 (incluidos el paquete
+> **Actualización (2026-12-27) — PR #4 fusionado:** los cambios de E-06, E-07 y E-08 (incluidos el paquete
 > `fadespace_realtime`, `deploy-staging.sh` con la validación OTP/Twilio y `lighthouserc.cjs` con
-> `--no-sandbox --disable-dev-shm-usage` para Chromium en Actions) se publicaron en la rama
-> `feature/f1-e06-e08` (PR #4). El CI remoto ejecutó los 4 jobs en verde —Backend, Reserva web (Playwright E2E +
-> Lighthouse CI), Mobile e Infra— y la protección de `main` se reaplicó con los 4 checks obligatorios mediante
-> `apply-branch-protection.ps1`. Queda pendiente fusionar el PR #4 (D-06).
+> `--no-sandbox --disable-dev-shm-usage` para Chromium en Actions), junto con el resumen integral, se publicaron
+> en la rama `feature/f1-e06-e08` (PR #4). El CI remoto ejecutó los 4 jobs en verde —Backend, Reserva web
+> (Playwright E2E + Lighthouse CI), Mobile e Infra— (run `52164699638`), la protección de `main` se reaplicó con
+> los 4 checks obligatorios mediante `apply-branch-protection.ps1` y el PR #4 se **fusionó con *squash*** en
+> `main` (`46d6953`). **D-06 y P-01 quedan cerrados.**
 
 ### Requisito previo
 
@@ -128,6 +130,7 @@ un check que nunca aparecerá.
       conversaciones resueltas.
 - [x] Verificar el primer *pull request* real bajo la política: PR **#1** y **#2** fusionados con *squash* y los
       3 checks en verde.
+- [x] Pipeline de 4 jobs en verde en el PR #4 (2026-12-27) y *merge* con *squash* en `main` (`46d6953`).
 
 ## 5. Riesgos y mantenimiento
 
@@ -139,5 +142,5 @@ un check que nunca aparecerá.
 | Falso verde en móvil si un paquete no tiene `test/` | `melos exec` informa cuántos paquetes ejecutó; se revisa la salida. |
 | Dependencias vulnerables | `composer audit` en cada *push*; alertas de Dependabot recomendadas al crear el repositorio. |
 | Repositorio con un solo *maintainer* | Aprobaciones en 0 y `enforce_admins`; al añadir un segundo colaborador se sube a 1 y se reaplica el JSON. |
-| Job `booking-web` nuevo sin primer run remoto | Ejecutar el pipeline en el primer push/PR; fijar `CHROME_PATH` al Chromium de Playwright (ya configurado) y luego reaplicar la protección con el cuarto check. |
+| Job `booking-web` nuevo sin primer run remoto | **Resuelto (2026-12-27):** ejecutado en verde en el PR #4 con `CHROME_PATH` al Chromium de Playwright y `--no-sandbox --disable-dev-shm-usage`; protección reaplicada con los 4 checks. |
 | Dependencia externa en WebPageTest | La verificación con dispositivo real (T-164) queda pendiente del servicio/credenciales; Lighthouse CI cubre el presupuesto en cada PR. |
