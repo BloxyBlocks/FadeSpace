@@ -1,6 +1,6 @@
 # Decisiones manuales y pendientes — FadeSpace
 
-**Versión:** 1.0  
+**Versión:** 1.1  
 **Fecha:** 2026-12-27  
 **Estado:** Registro único de decisiones humanas y cierres pendientes al terminar la implementación local de F1 y E-08.  
 **Depende de:** `00-constitucion.md`, `01-spec.md`, `02-plan.md`, `03-tasks.md`, `04-traceability.md`, `adr/README.md`.
@@ -27,9 +27,10 @@
      Supervisor real, respaldos programados y monitoreo).
   3. **T-164** (`[~]`): falta la corrida WebPageTest en dispositivo real o una dispensa formal.
   4. **T-008** (`[~]`): falta validación en dispositivo real y medición en *staging*.
-  5. **Repositorio:** E-06, E-07, E-08 y esta pasada de documentación están publicados en la rama
-     `feature/f1-e06-e08` mediante el **PR #4**; el CI remoto está en verde con los 4 jobs (Backend, Reserva web,
-     Mobile e Infra) y la protección de `main` ya exige los 4 checks. Solo falta fusionar el PR #4.
+- **Repositorio:** E-06, E-07, E-08, el resumen integral y esta documentación se **fusionaron en `main`** mediante
+  el **PR #4** con *squash* el 2026-12-27 (`46d6953`). El CI remoto ejecutó los 4 jobs en verde (Backend, Reserva
+  web, Mobile e Infra; run `52164699638`) y la protección de `main` exige los 4 checks. **D-06 y P-01 quedan
+  cerrados.**
 - **Siguiente sprint natural:** E-09 (Motor de comisiones y transacciones) y/o E-10 (app del barbero). Ninguna
   tarea de E-09/E-10 depende de *staging*, pero el *release* F2 (E-12) sí depende de esas decisiones.
 
@@ -47,12 +48,17 @@ dinero, credenciales, cuentas externas, firma de puerta o criterio de negocio.
 | **D-03** | **Copia externa y monitoreo**: destino `rclone` (S3/Backblaze/Drive/otro), credenciales, calendario de restauración, *binlog*/PITR, servicio de monitoreo y destinatario de alertas | RNF-05, RNF-12, RNF-17; cierre operativo de T-170 | Autor / negocio | Configurar `BACKUP_OFFSITE_TARGET` desde el día 1; sonda HTTPS `/api/v1/health` cada 1–5 min con alerta por correo/chat | **Abierta** |
 | **D-04** | **Cuenta Twilio y costos SMS** (ADR-006): `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`, registro de *sender* en Colombia, presupuesto por SMS/mes y límite de gasto | Envío real de OTP en *staging*/producción; T-137/T-138 dejan de depender de `LogOtpChannel`; costos que ADR-006 exige validar antes de producción | Autor / negocio | Cuenta Twilio con número de prueba en *staging*; registrar *sender* antes de producción; fijar alerta de presupuesto. `deploy-staging.sh` exige `BOOKING_OTP_CHANNEL=sms`, `BOOKING_OTP_DEBUG=false` y credenciales Twilio reales | **Abierta** |
 | **D-05** | **WebPageTest real o dispensa** (T-164): crear cuenta/correr dispositivo real o aceptar formalmente Lighthouse CI como evidencia equivalente | Cierre de T-164 y RNF-06 | Autor | Ejecutar una corrida WebPageTest móvil real cuando haya cuenta; si no, registrar dispensa con control de cambios (CC) y cerrar T-164 como «satisfecho por Lighthouse CI» | **Abierta** |
-| **D-06** | **Publicación en GitHub y protección de rama**: *push* de los *commits* locales, PR, primer *run* remoto de `booking-web`/`infra`/E-08, `apply-branch-protection.ps1` con el 4.º check | Validación remota real del CI y protección completa de `main` | Autor (requiere `gh auth login` con permisos de admin) | El PR #4 está abierto con CI remoto en verde (4 jobs) y la protección de `main` reaplicada con 4 checks; revisar y fusionar. Dejar aprobaciones en 0 mientras haya un solo *maintainer* | **Abierta** (solo falta *merge* del PR #4) |
+| **D-06** | **Publicación en GitHub y protección de rama**: *push* de los *commits* locales, PR, primer *run* remoto de `booking-web`/`infra`/E-08, `apply-branch-protection.ps1` con el 4.º check | Validación remota real del CI y protección completa de `main` | Autor (requiere `gh auth login` con permisos de admin) | El PR #4 se fusionó con *squash* en `main` (`46d6953`) el 2026-12-27 tras 4 jobs en verde y con la protección de `main` reaplicada con 4 checks. Dejar aprobaciones en 0 mientras haya un solo *maintainer* | **Cerrada (2026-12-27)** |
 | **D-07** | **Distribución interna de la app del barbero** (T-229): `applicationId` Android, *bundle id* iOS, nombre visible, *keystore*/firma, cuenta Google Play Console, cuenta Apple Developer Program y lista de *testers* | T-229 y el criterio de salida F2 («app en distribución interna»); no bloquea el código de E-10 | Autor / negocio | Definir identificadores `com.bloxysoft.fadespace...` antes de T-220; adquirir cuentas de desarrollador con antelación (la revisión de Apple tarda) | **Abierta** |
 | **D-08** | **Pasarela de pagos (ADR-008)**: elegir Wompi, Stripe u otra, y escribir el ADR antes de T-331 | RF-36, suscripciones F3 (OQ-04) | Autor / negocio | Decidir antes de arrancar E-16; no bloquea F2 | **Abierta** |
 | **D-09** | **Validar matriz de planes y precios con negocio** (OQ-01): precios, límites de tramos `pro_barbershop` y límites del plan `enterprise` (hoy «Reservado» en §9) | T-330, `PlanGate`, *feature gating* y `ESC-20` en F3 | Autor / negocio | Cerrar la matriz antes de E-16; si cambia algo, hacerlo por control de cambios | **Abierta** |
 | **D-10** | **Privacidad y Ley 1581**: texto de consentimiento y política de privacidad, retención/purga de `audit_logs` y datos de clientes, contacto del responsable y revisión legal | RNF-11, T-312, T-341 y operación con datos reales en producción | Autor / negocio / asesoría legal | Redactar política y texto de consentimiento antes de abrir producción; definir ventana de anonimización y purga de auditoría | **Abierta** |
 | **D-11** | **WhatsApp Cloud API / Meta** (riesgo de `02-plan.md` §12): verificación de negocio, número, plantillas de confirmación/recordatorio/oferta y su aprobación | T-310, T-311 y RF-35 en F3 | Autor / negocio | Iniciar la verificación y el borrador de plantillas durante F2 (la aprobación de Meta tarda) | **Abierta** |
+
+D-06 — Cerrada el 2026-12-27 por el autor del proyecto. Decisión: fusionar el PR #4 con *squash* en `main`
+(`46d6953`) tras el CI remoto en verde con los 4 jobs (Backend, Reserva web, Mobile e Infra; run `52164699638`) y
+con la protección de `main` reaplicada con 4 checks. Impacto: `main` actualizada, P-01/P-02/P-03 cerrados,
+`docs/ci.md`, `README.md` y el resumen actualizados; no cambia código de aplicación.
 
 ### Formato para cerrar una decisión
 
@@ -68,9 +74,9 @@ D-NN — Cerrada el AAAA-MM-DD por <nombre>. Decisión: <resumen>. Impacto: <arc
 
 | ID | Pendiente | Estado actual | Dónde se cierra |
 |---|---|---|---|
-| **P-01** | *Push* de E-06, E-07, E-08 y de esta pasada de documentación | Publicado en `feature/f1-e06-e08`; **PR #4** abierto y en verde | D-06 / *merge* del PR #4 |
-| **P-02** | Primer *run* remoto del CI con `booking-web`, `infra` y las pruebas de E-08 | **Cumplido:** 4 jobs en verde en el PR #4 (2026-12-27) | D-06 / *merge* del PR #4 |
-| **P-03** | Protección de `main` con el 4.º check (`Reserva web (Vite, Playwright E2E, Lighthouse CI)`) | **Cumplido:** protección reaplicada con 4 checks el 2026-12-27 | D-06 (`apply-branch-protection.ps1`) |
+| **P-01** | *Push* de E-06, E-07, E-08 y de esta pasada de documentación | **Cumplido:** **PR #4** fusionado en `main` con *squash* (`46d6953`, 2026-12-27; run `52164699638` en verde) | Cerrado (D-06) |
+| **P-02** | Primer *run* remoto del CI con `booking-web`, `infra` y las pruebas de E-08 | **Cumplido:** 4 jobs en verde en el PR #4 (2026-12-27) | Cerrado (D-06) |
+| **P-03** | Protección de `main` con el 4.º check (`Reserva web (Vite, Playwright E2E, Lighthouse CI)`) | **Cumplido:** protección reaplicada con 4 checks el 2026-12-27 | Cerrado (D-06) |
 | **P-04** | Despliegue real en *staging*: `docker build`/`compose up`, `ext-ev`, Supervisor con `supervisord` real, TLS Let's Encrypt, *timers* systemd, respaldo programado, `rclone`/PITR, monitoreo | Artefactos validados en local con `compose config`, `bash -n`, `nginx -t` y simulacro de respaldo | T-170 con D-02/D-03/D-04 |
 | **P-05** | Verificación WebPageTest con dispositivo real (T-164) | Lighthouse CI local y en job; sin dispositivo real | D-05 |
 | **P-06** | Validación en dispositivo real y medición en *staging* de T-008/T-206/T-207/T-171 | Medido en *loopback* Windows; diferencia documentada (Redis 5 local, 5 nodos Reverb) | D-02 + T-008/T-170 |
@@ -111,7 +117,8 @@ Estas inconsistencias ya no quedan abiertas en la documentación:
 8. **READMEs y CHANGELOGs móviles:** reemplazados `fadespace_ui`, `fadespace_core`, `fadespace_api`,
    `fadespace_realtime` y `barber_app`, que aún tenían plantillas `TODO` o de proyecto recién creado.
 9. **CI remoto y protección:** el PR #4 ejecutó los 4 jobs en verde (incluido Lighthouse CI con
-   `--no-sandbox --disable-dev-shm-usage` en Actions) y `main` quedó protegida con los 4 checks obligatorios.
+   `--no-sandbox --disable-dev-shm-usage` en Actions), `main` quedó protegida con los 4 checks obligatorios y el PR
+   se fusionó con *squash* el 2026-12-27 (`46d6953`; run final `52164699638` con 4 jobs verdes).
 
 ---
 
@@ -125,16 +132,16 @@ puede avanzar en paralelo sin bloquear código:
 | `composer quality` en verde y auditoría limpia | Obligatorio | **Cumplido** (Pint, PHPStan 8, audit, Pest 243/1487) |
 | `flutter analyze` + pruebas del workspace | Obligatorio | **Cumplido** en todo el workspace móvil: `dart format` sin cambios, `flutter analyze` sin avisos y 35 pruebas en 5 paquetes/apps |
 | Documentación de contrato y estado al día (spec, README, tareas, trazabilidad, ADR) | Obligatorio | **Cumplido** en esta pasada |
-| Cambios de E-06…E-08 publicados y CI remoto en verde | Obligatorio | Parcial — PR #4 con 4 jobs en verde; falta *merge* (D-06, P-01) |
+| Cambios de E-06…E-08 publicados y CI remoto en verde | Obligatorio | **Cumplido** — PR #4 fusionado en `main` (`46d6953`) con 4 jobs en verde (D-06 y P-01 cerrados) |
 | Protección de `main` con los 4 checks | Recomendado antes de E-09 | **Cumplido** — protección reaplicada el 2026-12-27 (P-03) |
 | G3 de F1 firmada (T-172) y ADR-009/011 ratificados | Obligatorio para declarar F1 cerrada | Pendiente — D-01 |
 | *Staging* público operativo (T-170) con TLS, respaldo y monitoreo | Obligatorio para cerrar F1 y para defender T-008/T-164/T-171 en *staging* | Pendiente — D-02/D-03/D-04 |
 | Twilio real y envío de OTP verificado | Obligatorio antes de producción | Pendiente — D-04 |
 | Cuentas de distribución móvil y privacidad legal | Obligatorio antes de T-229/producción (F2/F3) | Pendiente — D-07/D-10 |
 
-**Orden sugerido:** (1) D-06: fusionar el PR #4 (CI en verde y protección ya aplicados); (2) D-01: firma G3 y ratificación de ADR;
-(3) en paralelo, iniciar E-09/E-10 en local; (4) D-02/D-03/D-04 para montar *staging* y cerrar T-170/T-164/T-008;
-(5) D-07/D-10/D-11 antes del cierre de F2; (6) D-08/D-09 antes de F3.
+**Orden sugerido:** (1) D-01: firma G3 y ratificación de ADR; (2) en paralelo, iniciar E-09/E-10 en local;
+(3) D-02/D-03/D-04 para montar *staging* y cerrar T-170/T-164/T-008; (4) D-07/D-10/D-11 antes del cierre de F2;
+(5) D-08/D-09 antes de F3.
 
 ---
 

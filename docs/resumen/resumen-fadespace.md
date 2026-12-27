@@ -387,7 +387,7 @@ para clases serializables de Redis.
 | Fase | Épicas | Criterio de salida | Estado al 2026-12-27 |
 |---|---|---|---|
 | **F0 — Cimientos** | E-01 | G1 y G2 aprobadas; *spikes* resueltos; CI verde | **Cerrada** (G1/G2 2026-11-17; T-100 validado en entorno real) |
-| **F1 — MVP Core** | E-02…E-07 | Tenant de prueba reserva de punta a punta sin overbooking; suite de aislamiento y concurrencia en verde; G3 | **Implementada y verificada en local**; faltan G3 humana, *staging* público, T-164, T-008 y *merge* del PR #4 |
+| **F1 — MVP Core** | E-02…E-07 | Tenant de prueba reserva de punta a punta sin overbooking; suite de aislamiento y concurrencia en verde; G3 | **Implementada y verificada en local**; PR #4 fusionado en `main` el 2026-12-27 (`46d6953`); faltan G3 humana, *staging* público, T-164 y T-008 |
 | **F2 — Tiempo real y movilidad** | E-08…E-12 | Silla → cobro → TV con p95 < 200 ms; app en distribución interna | **En curso:** E-08 implementada en local; E-09, E-10, E-11, E-12 pendientes |
 | **F3 — Automatización y monetización** | E-13…E-17 | ESC-11/17/19/20 verificados; suscripciones cobrando; G4 | **Pendiente** |
 
@@ -432,7 +432,7 @@ para clases serializables de Redis.
 | 2026-12-17 | E-06 cerrada (T-164 `[~]`) | Pest 211 / 1.130; Playwright 3/3; Lighthouse 3/3 |
 | 2026-12-19 | E-07 (T-171 `[x]`; T-170/T-172 `[~]`); ADR-009 | Pest 211 / 1.130; k6 disponibilidad p95 84,93 ms, confirmación p95 413,79 ms; carrera 50-way 1×201/49×409/1 cita; simulacro respaldo OK |
 | 2026-12-25 | E-08 implementada en local | Pest **243 / 1.487**; subconjunto Realtime+Resilience 32 / 357; `fadespace_realtime` 16 pruebas; `flutter analyze` limpio; sonda p95 19,293 ms; carga WS p95 42 ms |
-| 2026-12-27 | Registro de decisiones/pendientes y consistencia SEDD; PR #4 verde | `composer quality` verde (Pint, PHPStan 8, `composer audit --locked` limpio, Pest 243/1.487); móvil: `dart format` sin cambios, `flutter analyze` limpio, **35 pruebas** en 5 paquetes/apps (core 7, api 6, realtime 16, barber_app 2, ui 4); CI remoto PR #4: 4 jobs verdes (run `52162722254`); protección de `main` reaplicada con 4 checks |
+| 2026-12-27 | Registro de decisiones/pendientes y consistencia SEDD; PR #4 verde y fusionado con *squash* | `composer quality` verde (Pint, PHPStan 8, `composer audit --locked` limpio, Pest 243/1.487); móvil: `dart format` sin cambios, `flutter analyze` limpio, **35 pruebas** en 5 paquetes/apps (core 7, api 6, realtime 16, barber_app 2, ui 4); CI remoto PR #4: 4 jobs verdes (run `52164699638`); protección de `main` reaplicada con 4 checks; PR #4 fusionado en `main` (`46d6953`), D-06 y P-01 cerrados |
 
 Notas de seguridad de dependencias: actualizaciones por avisos de `league/commonmark` 2.10.12 → 2.11.5 y
 `predis/predis` 3.8.1 → 3.8.2 (2026-12-22/25), y `nesbot/carbon` 3.15.2 → 3.17.0 y `symfony/translation`
@@ -544,7 +544,7 @@ efectivo esperado vs. contado.
 | **D-03** | Copia externa (`rclone`: S3/Backblaze/Drive/otro), monitoreo y alertas, *binlog*/PITR, calendario de restauración | RNF-05/12/17; cierre operativo de T-170 | Abierta |
 | **D-04** | Cuenta Twilio, costos SMS, *sender* colombiano, presupuesto | Envío real de OTP; T-137/T-138 sin `LogOtpChannel` | Abierta |
 | **D-05** | WebPageTest real (T-164) o dispensa formal con Lighthouse CI | Cierre de T-164 y RNF-06 | Abierta |
-| **D-06** | Publicación en GitHub y protección de rama | Validación remota del CI y protección completa de `main` | **Abierta solo por el *merge* del PR #4** (PR abierto con CI verde y protección con 4 checks ya aplicados) |
+| **D-06** | Publicación en GitHub y protección de rama | Validación remota del CI y protección completa de `main` | **Cerrada (2026-12-27):** PR #4 fusionado con *squash* en `main` (`46d6953`) con 4 jobs verdes y protección con 4 checks |
 | **D-07** | `applicationId` Android, *bundle id* iOS, firma, cuentas Google Play/Apple Developer y *testers* | T-229 y distribución interna F2 | Abierta |
 | **D-08** | Pasarela de pagos (Wompi, Stripe u otra) y escribir ADR-008 | RF-36 y suscripciones F3 (antes de T-331) | Abierta |
 | **D-09** | Validar matriz de planes y precios con negocio (tramos `pro_barbershop`, límites de `enterprise`) | T-330, `PlanGate`, *feature gating* (F3) | Abierta |
@@ -555,7 +555,7 @@ efectivo esperado vs. contado.
 
 | ID | Pendiente | Estado / dónde se cierra |
 |---|---|---|
-| **P-01** | *Push* de E-06, E-07, E-08 y documentación | Publicado en `feature/f1-e06-e08`; PR #4 abierto y verde; falta *merge* (D-06) |
+| **P-01** | *Push* de E-06, E-07, E-08 y documentación | **Cumplido:** PR #4 fusionado en `main` con *squash* (`46d6953`, 2026-12-27; run `52164699638` en verde); cerrado por D-06 |
 | **P-02** | Primer *run* remoto del CI con `booking-web`, `infra` y E-08 | **Cumplido** (4 jobs verdes en PR #4, 2026-12-27) |
 | **P-03** | Protección de `main` con el 4.º check | **Cumplido** (reaplicada con 4 checks el 2026-12-27) |
 | **P-04** | Despliegue real en *staging*: `docker build`/`compose up`, `ext-ev`, Supervisor, TLS, *timers*, respaldo programado, PITR, monitoreo | T-170 con D-02/D-03/D-04 |
@@ -578,29 +578,30 @@ efectivo esperado vs. contado.
 | `composer quality` verde y auditoría limpia | Obligatorio | Cumplido (Pint, PHPStan 8, audit, Pest 243/1.487) |
 | `flutter analyze` + pruebas del workspace | Obligatorio | Cumplido (`dart format` sin cambios, analyze limpio, 35 pruebas en 5 paquetes/apps) |
 | Documentación de contrato y estado al día | Obligatorio | Cumplido en la pasada del 2026-12-27 |
-| Cambios de E-06…E-08 publicados y CI remoto verde | Obligatorio | Parcial: PR #4 verde; falta *merge* (D-06/P-01) |
+| Cambios de E-06…E-08 publicados y CI remoto verde | Obligatorio | Cumplido — PR #4 fusionado en `main` (`46d6953`) con 4 jobs verdes (D-06 y P-01 cerrados) |
 | Protección de `main` con 4 checks | Recomendado | Cumplido (P-03) |
 | G3 de F1 firmada y ADR-009/011 ratificados | Obligatorio para declarar F1 cerrada | Pendiente (D-01) |
 | *Staging* público con TLS, respaldo y monitoreo | Obligatorio para cerrar F1 | Pendiente (D-02/D-03/D-04) |
 | Twilio real y OTP verificado | Obligatorio antes de producción | Pendiente (D-04) |
 | Cuentas de distribución móvil y privacidad legal | Obligatorio antes de T-229/producción | Pendiente (D-07/D-10) |
 
-**Orden sugerido:** (1) D-06: fusionar PR #4; (2) D-01: firma G3 y ratificación de ADR; (3) en paralelo, iniciar
-E-09/E-10 en local; (4) D-02/D-03/D-04 para montar *staging* y cerrar T-170/T-164/T-008; (5) D-07/D-10/D-11 antes
-del cierre de F2; (6) D-08/D-09 antes de F3.
+**Orden sugerido:** (1) D-01: firma G3 y ratificación de ADR; (2) en paralelo, iniciar E-09/E-10 en local;
+(3) D-02/D-03/D-04 para montar *staging* y cerrar T-170/T-164/T-008; (4) D-07/D-10/D-11 antes del cierre de F2;
+(5) D-08/D-09 antes de F3.
 
 ---
 
 ## 13. Foto actual del repositorio (2026-12-27)
 
-- **Rama de trabajo:** `feature/f1-e06-e08`, último commit `4612ae4` («docs: registra CI del PR #4 en verde y
-  protección con 4 checks»), árbol limpio.
-- **PR #4** abierto contra `main` desde `feature/f1-e06-e08`: https://github.com/BloxyBlocks/FadeSpace/pull/4 —
-  CI en verde con los 4 jobs, sin fusionar (decisión D-06).
-- **`main`:** `origin/main` en `808e56c`; protegida con los 4 checks obligatorios.
-- **Issues/pendientes formales:** D-01…D-11 y P-01…P-15 en `05-decisiones-y-pendientes.md`.
-- **Próximo paso natural:** fusión del PR #4, firma de G3 (D-01) y arranque de E-09/E-10, que no dependen de
-  *staging*; el *release* F2 (E-12) sí depende de las decisiones de *staging* y distribución móvil.
+- **PR #4:** https://github.com/BloxyBlocks/FadeSpace/pull/4 — fusionado con *squash* en `main` el 2026-12-27
+  (`46d6953`) tras CI remoto en verde con los 4 jobs (run `52164699638`); incluye E-06, E-07, E-08 y el resumen
+  integral. D-06 y P-01 cerrados.
+- **`main`:** `46d6953`; protegida con los 4 checks obligatorios. El cierre documental de D-06/P-01 se registró en
+  un PR de seguimiento el mismo 2026-12-27.
+- **Issues/pendientes formales:** D-01…D-11 y P-01…P-15 en `05-decisiones-y-pendientes.md` (D-06 cerrada; P-01,
+  P-02 y P-03 cumplidos).
+- **Próximo paso natural:** firma de G3 (D-01) y arranque de E-09/E-10, que no dependen de *staging*; el *release*
+  F2 (E-12) sí depende de las decisiones de *staging* y distribución móvil.
 
 ### Mapa de documentos fuente
 

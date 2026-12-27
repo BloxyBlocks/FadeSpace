@@ -8,7 +8,8 @@ Monorepo de FadeSpace: API y dashboard (Laravel), app del barbero (Flutter) y p�
 > 2026-12-02, **E-04 (reserva Zero-Login)** el 2026-12-04, **E-05 (dashboard administrativo)** el 2026-12-15,
 > **E-06 (página de reserva)** el 2026-12-17 con T-164 parcial, **E-07 (release F1)** el 2026-12-19 con
 > T-170/T-172 parciales y **E-08 (tiempo real con Reverb)** implementada y verificada en local el 2026-12-25.
-> F1 sigue en curso: faltan la firma humana de G3, el *staging* público y el *push*/CI de E-06…E-08.
+> F1 sigue en curso: faltan la firma humana de G3 y el *staging* público. Los cambios de E-06, E-07, E-08 y el
+> resumen integral ya están fusionados en `main` mediante el PR #4 (2026-12-27).
 > La lista única de **decisiones humanas abiertas (D-01…D-11)** y **pendientes técnicos (P-01…P-15)** está en
 > [`docs/05-decisiones-y-pendientes.md`](docs/05-decisiones-y-pendientes.md); los informes por épica, en
 > [`docs/status/`](docs/status/).
@@ -105,6 +106,7 @@ docker compose exec app php artisan migrate --seed
 | [`docs/04-traceability.md`](docs/04-traceability.md) | Matriz requisito → módulo → prueba → estado. |
 | [`docs/adr/`](docs/adr/README.md) | Decisiones de arquitectura y su evidencia. |
 | [`docs/05-decisiones-y-pendientes.md`](docs/05-decisiones-y-pendientes.md) | **Registro único:** decisiones manuales abiertas (D-01…D-11), pendientes técnicos (P-01…P-15) y criterio para abrir el siguiente sprint. |
+| [`docs/resumen/resumen-fadespace.md`](docs/resumen/resumen-fadespace.md) | Resumen integral de consulta del proyecto (no es fuente de verdad). |
 | [`docs/ci.md`](docs/ci.md) | Pipeline, calidad obligatoria y protección de ramas. |
 | [`docs/runbooks/`](docs/runbooks/) | Operación: despliegue a staging, respaldo/restauración y monitoreo de tiempo real. |
 | [`docs/status/`](docs/status/) | Informes de cierre E-01…E-08 con evidencia, límites y pendientes. |
